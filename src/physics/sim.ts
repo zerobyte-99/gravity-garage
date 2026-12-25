@@ -1,10 +1,11 @@
 /** Deterministic vehicle and course simulation at 60 Hz. Renderer reads it, never writes it. */
 import RAPIER from "@dimforge/rapier3d-compat";
-import type { Point, Track } from "../game/content.ts";
+import { onIce, type Point, type Track } from "../game/content.ts";
 import { BOOST_HEIGHT, boostSeconds, massOf, partsOf, type Build } from "../game/rules.ts";
 import {
   centerX, curvature, edgeAt, gapAt, gearPosition, roadHeight, secretSide, segments, slopeX,
   SECRET_HALF,
+  cratesAt,
 } from "../game/track.ts";
 
 export const DT = 1 / 60;
@@ -35,6 +36,7 @@ export type SimEvent =
   | { type: "clean"; gap: number }
   | { type: "secret" }
   | { type: "rail" }
+  | { type: "pad"; index: number }
   | { type: "empty" }
   | { type: "finish" };
 
@@ -131,6 +133,7 @@ export class RunSim {
   nextGate = 0;
   gems = new Set<number>();
   crates = new Set<number>();
+  pads = new Set<number>();
   clean = new Set<number>();
   secretFound = false;
   railTouched = false;
@@ -247,8 +250,7 @@ export class RunSim {
 
   private gripAt(s: number): number {
     const w = partsOf(this.build).wheel;
-    const ice = this.track.id === "is" && ((s >= 180 && s <= 274) || (s >= 388 && s <= 458));
-    if (ice) return w.snow;
+    if (onIce(this.track, s)) return w.snow;
     if (this.track.weather === "snow") return w.snow;
     if (this.track.weather === "rain") return w.grip * 0.83;
     return w.grip;
@@ -711,7 +713,20 @@ export class RunSim {
       this.fuel = Math.min(1, this.fuel + 0.14);
       this.events.push({ type: "gem", index });
     });
-    t.crates.forEach((c, index) => {
+    t.pads?.forEach((c, index) => {
+      if (this.pads.has(index) || !this.grounded || !this.near(c, 3 + swept, 2.6)) return;
+      this.pads.add(index);
+      const v = this.body.linvel();
+      const speed = Math.hypot(v.x, v.z);
+      if (speed > 1) {
+        const k = Math.max(1, Math.min(MAX_SPEED * 0.8, speed + 7) / speed);
+        this.body.setLinvel({ x: v.x * k, y: v.y, z: v.z * k }, true);
+        this.velocity = this.body.linvel();
+      }
+      this.fuel = Math.min(1, this.fuel + 0.35);
+      this.events.push({ type: "pad", index });
+    });
+    cratesAt(t, this.steps * DT).forEach((c, index) => {
       if (this.crates.has(index) || !this.near(c, 3.3 + swept, 2.4)) return;
       if (this.position.y - (roadHeight(t, c[0]) ?? 0) > 3.3) return;
       this.crates.add(index);

@@ -1,6 +1,6 @@
 /** Layered clouds below the road plus snow, rain or glowing dust around the camera. */
 import * as T from "three";
-import type { Track } from "../game/content.ts";
+import { worldOf, type Track } from "../game/content.ts";
 import { texture } from "./kit.ts";
 
 export function buildWeather(parent: T.Object3D, t: Track, mobile: boolean) {
@@ -25,7 +25,8 @@ export function buildWeather(parent: T.Object3D, t: Track, mobile: boolean) {
   });
   cloudMap.wrapS = cloudMap.wrapT = T.RepeatWrapping;
   cloudMap.repeat.set(4, 6);
-  const tint = { moln: 0xbfd6f5, is: 0x9cc4e8, natt: 0x6a4fc0 }[t.id] ?? 0xffffff;
+  const world = worldOf(t);
+  const tint = new T.Color(world.tint);
   const layers = [-19, -34].map((y, i) => {
     const material = new T.MeshBasicMaterial({ map: i ? cloudMap.clone() : cloudMap, color: tint, transparent: true, opacity: 0.7 - i * 0.2, depthWrite: false });
     const plane = new T.Mesh(new T.PlaneGeometry(520, 760), material);
@@ -51,7 +52,7 @@ export function buildWeather(parent: T.Object3D, t: Track, mobile: boolean) {
   const material = rain
     ? new T.LineBasicMaterial({ color: 0xa9c8ff, transparent: true, opacity: 0.42 })
     : new T.PointsMaterial({
-        color: t.weather === "snow" ? 0xffffff : 0xffe2b0, map: flake, size: t.weather === "snow" ? 0.28 : 0.16,
+        color: new T.Color(world.particle), map: flake, size: t.weather === "snow" ? 0.28 : 0.16,
         transparent: true, opacity: t.weather === "snow" ? 0.95 : 0.6, depthWrite: false,
       });
   const particles = rain ? new T.LineSegments(geometry, material) : new T.Points(geometry, material);

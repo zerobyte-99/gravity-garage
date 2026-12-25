@@ -5,19 +5,25 @@ import { makeServer } from "../server/index.mjs";
 import R from "@dimforge/rapier3d-compat";
 import courses from "../content/tracks.json" with { type: "json" };
 import parts from "../content/parts.json" with { type: "json" };
-test("3 banor med 3 hopp, 17 kristaller och giltiga banobjekt", () => {
-  assert.equal(courses.length, 3);
+test("12 banor i 6 världar med giltiga banobjekt; de tre första är oförändrade", () => {
+  assert.equal(courses.length, 12);
+  assert.deepEqual(courses.slice(0, 3).map((t) => [t.id, t.length, t.gems.length, t.crates.length, t.gaps.length]), [["moln", 560, 17, 10, 3], ["is", 640, 17, 10, 3], ["natt", 720, 17, 10, 3]]);
+  assert.equal(new Set(courses.map((t) => t.id)).size, courses.length);
+  assert.equal(new Set(courses.map((t) => t.mission)).size, courses.length, "varje bana har ett eget uppdrag");
+  assert.equal(new Set(courses.map((t) => t.world)).size, 6);
   for (const t of courses) {
     assert.equal(t.gates.at(-1), t.length);
-    assert.equal(t.gems.length, 17);
-    assert.equal(t.crates.length, 10);
-    assert.equal(t.gaps.length, 3);
+    assert.deepEqual(t.gates, [...t.gates].sort((a, b) => a - b));
+    assert.ok(t.length < 1900, "servern godtar positioner upp till 2000 m");
+    assert.ok(t.gaps.length >= 3 && t.gems.length >= 17 && t.crates.length >= 10);
     assert.deepEqual(
       t.medalSeconds,
       [...t.medalSeconds].sort((a, b) => a - b),
     );
     for (const [s, x] of [...t.gems, ...t.crates, t.secret])
-      assert.ok(s > 0 && s < t.length && Math.abs(x) <= 8);
+      assert.ok(s > 0 && s < t.length && Math.abs(x) <= 8, `${t.id} ${s},${x}`);
+    for (const [s] of [...(t.pads ?? []), ...(t.movers ?? [])])
+      assert.ok(!t.gaps.some(([a, b]) => s > a - 24 && s <= b), `${t.id} platta eller rörlig låda vid hopp ${s}`);
     for (const [a, b] of t.gaps) {
       assert.ok(a >= 24 && b > a && b < t.length);
       assert.ok(!t.crates.some(([s]) => s > a - 24 && s <= b));

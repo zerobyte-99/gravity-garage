@@ -1,0 +1,44 @@
+{
+  "moln": {
+    "name": "Molnen",
+    "art": "/art/molnpasset.png",
+    "tint": "#bfd6f5",
+    "particle": "#ffe2b0",
+    "rim": 3.8
+  },
+  "is": {
+    "name": "Isen",
+    "art": "/art/isklyftan.webp",
+    "tint": "#9cc4e8",
+    "particle": "#ffffff",
+    "rim": 1.8
+  },
+  "natt": {
+    "name": "Natten",
+    "art": "/art/nattreaktorn.webp",
+    "tint": "#6a4fc0",
+    "particle": "#ffe2b0",
+    "rim": 1.8
+  },
+  "lava": {
+    "name": "Vulkanen",
+    "art": "/art/vulkanen.webp",
+    "tint": "#ffb08a",
+    "particle": "#ff9a4a",
+    "rim": 2.4
+  },
+  "djungel": {
+    "name": "Djungeln",
+    "art": "/art/djungeln.webp",
+    "tint": "#8fd0b0",
+    "particle": "#d8ff9a",
+    "rim": 1.8
+  },
+  "rymd": {
+    "name": "Rymden",
+    "art": "/art/rymden.webp",
+    "tint": "#a9a0ff",
+    "particle": "#dfe6ff",
+    "rim": 2.6
+  }
+}

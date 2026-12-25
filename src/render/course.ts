@@ -1,7 +1,7 @@
 /** Builds one world from the shared track data. Only the selected course exists at a time. */
 import * as T from "three";
-import type { Track } from "../game/content.ts";
-import { RAMP_LENGTH, centerX, edgeAt, gapAt, gearPosition, roadHeight, secretSide, segments, slopeX } from "../game/track.ts";
+import { onIce, type Track } from "../game/content.ts";
+import { RAMP_LENGTH, centerX, cratesAt, edgeAt, gapAt, gearPosition, roadHeight, secretSide, segments, slopeX } from "../game/track.ts";
 import { textDecal } from "./decals.ts";
 import { crateModel, gearModel, gemModel } from "./pickups.ts";
 import { amber, batch, box, cyl, dark, group, gun, ice, lime, mesh, plain, red, shade, std, steel, texture, white, discard } from "./kit.ts";
@@ -27,7 +27,28 @@ export const THEMES: Record<string, Theme> = {
     structure: std(0x3b2f62, 0.45, 0.42), glow: plain(0x35f0d0), glow2: plain(0xb071ff), sky: "/art/nattreaktorn.webp",
     hemi: [0xbdb4ff, 0x4a4f8c], key: 0xc9b8ff,
   },
+  lava: {
+    fog: 0x6e241c, fogNear: 56, fogFar: 245, road: std(0x2a1a1c, 0.25, 0.75), ramp: std(0x4a2a26, 0.3, 0.6),
+    structure: std(0x3a2228, 0.2, 0.8), glow: plain(0xffa62b), glow2: plain(0xff4d1f), sky: "/art/vulkanen.webp",
+    hemi: [0xffd0b0, 0x8a3a30], key: 0xffc49a,
+  },
+  djungel: {
+    fog: 0x3f7a64, fogNear: 48, fogFar: 232, road: std(0x23382f, 0.12, 0.85), ramp: std(0x4a5a34, 0.1, 0.8),
+    structure: std(0x6d7a5a, 0.05, 0.9), glow: plain(0xd6ff5c), glow2: plain(0x3fe0a0), sky: "/art/djungeln.webp",
+    hemi: [0xe4ffd8, 0x3d6a48], key: 0xfff0c0,
+  },
+  rymd: {
+    fog: 0x0e0c2c, fogNear: 75, fogFar: 270, road: std(0x1a1f42, 0.5, 0.4), ramp: std(0x2a3266, 0.55, 0.35),
+    structure: std(0x4a4f86, 0.7, 0.3), glow: plain(0x52e6ff), glow2: plain(0xff6ad5), sky: "/art/rymden.webp",
+    hemi: [0xc8d0ff, 0x4a3f90], key: 0xdfe4ff,
+  },
 };
+const rock = std(0x231318, 0.1, 0.95);
+const molten = plain(0xff6a14);
+const leaf = std(0x2f8a4a, 0, 0.85);
+const leaf2 = std(0x57b04a, 0, 0.85);
+const trunk = std(0x4a3626, 0, 0.95);
+const moss = std(0x55664a, 0, 0.95);
 
 export interface Course {
   root: T.Group;
@@ -35,6 +56,8 @@ export interface Course {
   setGem(index: number, visible: boolean): void;
   setCrate(index: number, visible: boolean): void;
   setGear(visible: boolean): void;
+  /** Moves the sliding crates to where they are at this race time. */
+  setClock(seconds: number): void;
   reset(): void;
   update(time: number, playerS: number): void;
   dispose(): void;
@@ -47,7 +70,7 @@ const iceSheet = std(0x9fe8ff, 0.55, 0.08);
 const icePatch = std(0x6fb0d8, 0.1, 0.7);
 
 export function buildCourse(t: Track): Course {
-  const theme = THEMES[t.id] ?? THEMES.moln!;
+  const theme = THEMES[t.world] ?? THEMES.moln!;
   const root = new T.Group();
   const chunks = new Map<number, T.Group>();
   const chunk = (s: number) => {
@@ -63,7 +86,7 @@ export function buildCourse(t: Track): Course {
     f.rotation.y = -Math.atan(slopeX(t, s));
     return f;
   };
-  const isIce = (s: number) => t.id === "is" && ((s >= 180 && s <= 274) || (s >= 388 && s <= 458));
+  const isIce = (s: number) => onIce(t, s);
 
   for (const [s0, s1] of segments(t)) {
     const mid = (s0 + s1) / 2;
@@ -182,6 +205,14 @@ export function buildCourse(t: Track): Course {
   box(signal, amber, side * 9.2, 0.05, 0, 0.5, 0.04, 4);
   box(signal, amber, side * 10.1, 1.5, 3, 0.35, 0.35, 0.35, 0.1);
 
+  // Speed pads: three lime arrows flat on the road.
+  for (const [s, x] of t.pads ?? []) {
+    const f = frame(s);
+    f.translateX(x);
+    box(f, gun, 0, 0.02, 0, 4.2, 0.03, 4.6);
+    for (let j = 0; j < 3; j++) for (const i of [-1, 1]) box(f, lime, i * 0.72, 0.045, 1.3 - j * 1.3, 1.7, 0.03, 0.42).rotation.y = -i * 0.6;
+  }
+
   chunks.forEach((g) => {
     // Fields and screens animate, so they stay separate meshes.
     const moving = g.children.filter((c) => c.children.some((m) => m.userData.field));
@@ -189,7 +220,7 @@ export function buildCourse(t: Track): Course {
     batch(g);
   });
 
-  const crates = t.crates.map(([s, x]) => {
+  const crates = cratesAt(t, 0).map(([s, x]) => {
     const g = crateModel(root);
     g.position.set(centerX(t, s) + x, (roadHeight(t, s) ?? 0) + 1.27, -s);
     g.rotation.y = -Math.atan(slopeX(t, s));
@@ -215,6 +246,13 @@ export function buildCourse(t: Track): Course {
       gems.forEach((g) => (g.root.visible = true));
       crates.forEach((c) => (c.g.visible = c.shadow.visible = true));
       gear.visible = true;
+    },
+    setClock(seconds) {
+      cratesAt(t, seconds).forEach(([s, x], i) => {
+        if (i < t.crates.length) return;
+        const c = crates[i]!;
+        c.g.position.x = c.shadow.position.x = centerX(t, s) + x;
+      });
     },
     update(time, playerS) {
       for (const g of gems) {
@@ -244,14 +282,14 @@ function scenery(t: Track, theme: Theme, chunk: (s: number) => T.Group): void {
     const g = chunk(s);
     const x = centerX(t, s) + (j % 2 ? 1 : -1) * (27 + 20 * Math.sin(j * 1.76) ** 2);
     const h = 10 + 25 * Math.cos(j * 2.85) ** 4;
-    if (t.id === "moln") {
+    if (t.world === "moln") {
       cyl(g, theme.structure, x, -28, -s, 3, 6, 56 + h, "y", 6);
       cyl(g, gun, x, h / 2 + 1, -s, 3.41, 3.41, 1.7, "y", 6);
       cyl(g, theme.glow, x, h / 2 + 1.9, -s, 3.39, 3.39, 0.12, "y", 6);
       cyl(g, white, x, h / 2 + 3, -s, 1.47, 2.02, 2, "y", 6);
       cyl(g, steel, x, h / 2 + 6, -s, 0.12, 0.237, 6);
       cyl(g, red, x, h / 2 + 9, -s, 0.21, 0.21, 0.52);
-    } else if (t.id === "is") {
+    } else if (t.world === "is") {
       // Leaning ice shards around a dark rock core, snow capped.
       cyl(g, std3, x, -30, -s, 4.5, 8, 52, "y", 5);
       for (let k = 0; k < 4; k++) {
@@ -261,6 +299,39 @@ function scenery(t: Track, theme: Theme, chunk: (s: number) => T.Group): void {
       }
       cyl(g, white, x, -3.6, -s, 4.7, 5.2, 1.1, "y", 5);
       if (j % 5 === 0) cyl(g, theme.glow2, x, h + 2, -s, 0.2, 0.2, 2.5);
+    } else if (t.world === "lava") {
+      // Basalt pillars with glowing seams above a lava sea.
+      cyl(g, rock, x, -30, -s, 3.4, 6.5, 54, "y", 7);
+      cyl(g, molten, x, -15, -s, 6.1, 6.2, 0.7, "y", 7);
+      for (let k = 0; k < 3; k++) {
+        const hh = h * (0.9 - k * 0.22) + 3;
+        const px = x + Math.cos(k * 2.1 + j) * 2.1,
+          pz = -s + Math.sin(k * 2.1 + j) * 2.1;
+        cyl(g, theme.structure, px, hh / 2 - 4, pz, 1.3, 1.5, hh, "y", 6);
+        cyl(g, k ? theme.glow2 : theme.glow, px, hh - 4, pz, 1.05, 1.05, 0.25, "y", 6);
+      }
+      if (j % 4 === 0) cyl(g, rock, x + (j % 2 ? 14 : -14), -14, -s, 1, 9, 34, "y", 8), cyl(g, molten, x + (j % 2 ? 14 : -14), 3.1, -s, 1.1, 1.1, 0.4, "y", 8);
+    } else if (t.world === "djungel") {
+      // Giant trees, and a stepped temple block now and then.
+      cyl(g, moss, x, -30, -s, 4, 6, 52, "y", 9);
+      if (j % 6 === 3) {
+        for (let k = 0; k < 4; k++) box(g, moss, x, -2 + k * 2.6, -s, 9 - k * 1.8, 2.6, 9 - k * 1.8, 0.2);
+        box(g, theme.glow, x, 9, -s, 1.4, 1.6, 1.4, 0.2);
+      } else {
+        cyl(g, trunk, x, h / 2 - 3, -s, 0.55, 1.1, h + 3, "y", 7);
+        for (let k = 0; k < 4; k++) cyl(g, k % 2 ? leaf2 : leaf, x + Math.cos(k * 1.7 + j) * 2.3, h - 2 + k * 1.3, -s + Math.sin(k * 1.7 + j) * 2.3, 0.4, 4.4 - k * 0.5, 2.6, "y", 8);
+        cyl(g, leaf2, x, h + 4, -s, 0.2, 3, 2.4, "y", 8);
+      }
+    } else if (t.world === "rymd") {
+      // Drifting rocks and ringed beacons; nothing holds them up.
+      const y = h * 0.55 - 9 + 14 * Math.sin(j * 2.3);
+      mesh(g, new T.IcosahedronGeometry(2.4 + 2.2 * Math.sin(j * 1.3) ** 2, 0), theme.structure, x, y, -s).rotation.set(j, j * 2, 0);
+      mesh(g, new T.IcosahedronGeometry(1.1, 0), theme.structure, x + 6 * Math.sin(j), y - 9, -s + 4).rotation.set(j * 3, j, 0);
+      if (j % 3 === 0) {
+        cyl(g, steel, x, y + 8, -s, 0.5, 0.5, 7, "y", 8);
+        mesh(g, new T.TorusGeometry(3.4, 0.22, 8, 28), theme.glow, x, y + 9, -s).rotation.x = 1.25;
+        cyl(g, theme.glow2, x, y + 12.2, -s, 0.3, 0.3, 0.8);
+      }
     } else {
       // Fusion towers: stacked drums, glowing rings and arching conduits.
       cyl(g, theme.structure, x, -30, -s, 3.6, 5.6, 58, "y", 12);

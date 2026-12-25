@@ -3,7 +3,7 @@ import * as T from "three";
 import { TRACKS, trackById, type Track } from "../game/content.ts";
 import { mixTrack } from "../game/mix.ts";
 import { awardRun, type Reward } from "../game/profile.ts";
-import { DECAL_NAMES, MISSION_TEXT, PARTS_NAMES, RIM_NAMES, formatDelta, formatTime, medalFor, partsOf, type Build } from "../game/rules.ts";
+import { DECAL_NAMES, missionText, PARTS_NAMES, RIM_NAMES, formatDelta, formatTime, medalFor, partsOf, type Build } from "../game/rules.ts";
 import { DT, RunSim, initPhysics, type SimEvent } from "../physics/sim.ts";
 import { closeDialog, closePanel, dialog, dialogOpen, type Context } from "./context.ts";
 import { $, el } from "./dom.ts";
@@ -76,7 +76,7 @@ export function createRun(ctx: Context, hooks: { garage(): void; rebuild(): void
     resuming = false;
     shown = 0;
     sentLoaded = false;
-    $("#brief").textContent = options.mixSeed && !lan ? `Mix ${options.mixSeed}` : lan ? "" : `Uppdrag: ${MISSION_TEXT[track.mission]!}`;
+    $("#brief").textContent = options.mixSeed && !lan ? `Mix ${options.mixSeed}` : lan ? "" : `Uppdrag: ${missionText(track)}`;
     say("", 0);
     (document.activeElement as HTMLElement | null)?.blur();
   }
@@ -165,6 +165,9 @@ export function createRun(ctx: Context, hooks: { garage(): void; rebuild(): void
       ctx.stage.course!.setGem(e.index, false);
       $("#count").textContent = String(s.gems.size);
       lan?.event("gem", e.index);
+    } else if (e.type === "pad") {
+      ctx.synth.play("go");
+      say("Fartplatta!", 0.7);
     } else if (e.type === "crate") {
       ctx.synth.play("crash");
       ctx.stage.course!.setCrate(e.index, false);
@@ -357,7 +360,7 @@ export function createRun(ctx: Context, hooks: { garage(): void; rebuild(): void
       {
         position, quaternion, s: -position.z, lateral: sim.lateral, speed: state === "done" ? 0 : sim.speed,
         boost: sim.boosting && state === "running", grounded: sim.grounded > 0, steer: sim.steerAngle,
-        wheelSpin: sim.wheelSpin, wheelDrop: sim.wheelDrop,
+        wheelSpin: sim.wheelSpin, wheelDrop: sim.wheelDrop, clock: sim.steps * DT,
       },
       dt, clock, ctx.reduced(),
     );

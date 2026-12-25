@@ -156,10 +156,13 @@ export interface Reward {
 }
 
 export function missionMet(o: RunOutcome): boolean {
-  const mission = trackById(o.trackId).mission;
-  if (mission === "clean") return o.clean >= 3;
-  if (mission === "ice") return o.gems >= 10 && !o.railTouched;
-  return o.boostUsed <= 2.0 + 1e-9;
+  const { kind, n } = trackById(o.trackId).goal;
+  if (kind === "clean") return o.clean >= n;
+  if (kind === "gems") return o.gems >= n && !o.railTouched;
+  if (kind === "boost") return o.boostUsed <= n + 1e-9;
+  if (kind === "noreset") return o.penaltyMs === 0;
+  if (kind === "secret") return o.secret;
+  return o.timeMs <= n * 1000;
 }
 
 /** Applies a finished solo standard run exactly once. Returns null for a repeated run id. */

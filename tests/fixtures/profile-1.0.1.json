@@ -1,0 +1,354 @@
+{
+ "version": 1,
+ "active": 1,
+ "slots": [
+  {
+   "name": "Volt 07",
+   "chassis": "sprint",
+   "wheels": "terrain",
+   "engine": "v6",
+   "booster": "twin",
+   "wing": "sport",
+   "paint": 3,
+   "mount": "low",
+   "extra": {
+    "id": "shield",
+    "end": "front"
+   },
+   "decal": "bolt",
+   "rim": "#EA72FF"
+  },
+  {
+   "name": "Monstret",
+   "chassis": "titan",
+   "wheels": "monster",
+   "engine": "v6",
+   "booster": "twin",
+   "wing": "maxi",
+   "paint": 1,
+   "mount": "low",
+   "extra": null,
+   "decal": "07",
+   "rim": "std"
+  },
+  {
+   "name": "Pilen",
+   "chassis": "pil",
+   "wheels": "terrain",
+   "engine": "ev",
+   "booster": "twin",
+   "wing": "none",
+   "paint": 4,
+   "mount": "high",
+   "extra": null,
+   "decal": "07",
+   "rim": "std"
+  }
+ ],
+ "total": 126,
+ "finished": [
+  "moln",
+  "is",
+  "natt"
+ ],
+ "secrets": [
+  "moln",
+  "is",
+  "natt"
+ ],
+ "missions": [
+  "clean",
+  "ice",
+  "power"
+ ],
+ "best": {
+  "moln": [
+   {
+    "runId": "r1",
+    "trackId": "moln",
+    "build": {
+     "name": "Volt 07",
+     "chassis": "sprint",
+     "wheels": "terrain",
+     "engine": "v6",
+     "booster": "twin",
+     "wing": "sport",
+     "paint": 0,
+     "mount": "low",
+     "extra": null,
+     "decal": "07",
+     "rim": "std"
+    },
+    "timeMs": 16500,
+    "penaltyMs": 0,
+    "gems": 14,
+    "clean": 3,
+    "medal": "gold",
+    "endedAt": 1780000000001
+   },
+   {
+    "runId": "r4",
+    "trackId": "moln",
+    "build": {
+     "name": "Volt 07",
+     "chassis": "sprint",
+     "wheels": "terrain",
+     "engine": "v6",
+     "booster": "twin",
+     "wing": "sport",
+     "paint": 0,
+     "mount": "low",
+     "extra": null,
+     "decal": "07",
+     "rim": "std"
+    },
+    "timeMs": 16800,
+    "penaltyMs": 0,
+    "gems": 14,
+    "clean": 3,
+    "medal": "gold",
+    "endedAt": 1780000000004
+   },
+   {
+    "runId": "r7",
+    "trackId": "moln",
+    "build": {
+     "name": "Volt 07",
+     "chassis": "sprint",
+     "wheels": "terrain",
+     "engine": "v6",
+     "booster": "twin",
+     "wing": "sport",
+     "paint": 0,
+     "mount": "low",
+     "extra": null,
+     "decal": "07",
+     "rim": "std"
+    },
+    "timeMs": 17100,
+    "penaltyMs": 0,
+    "gems": 14,
+    "clean": 3,
+    "medal": "silver",
+    "endedAt": 1780000000007
+   }
+  ],
+  "is": [
+   {
+    "runId": "r2",
+    "trackId": "is",
+    "build": {
+     "name": "Volt 07",
+     "chassis": "sprint",
+     "wheels": "terrain",
+     "engine": "v6",
+     "booster": "twin",
+     "wing": "sport",
+     "paint": 0,
+     "mount": "low",
+     "extra": null,
+     "decal": "07",
+     "rim": "std"
+    },
+    "timeMs": 19000,
+    "penaltyMs": 0,
+    "gems": 14,
+    "clean": 3,
+    "medal": "gold",
+    "endedAt": 1780000000002
+   },
+   {
+    "runId": "r5",
+    "trackId": "is",
+    "build": {
+     "name": "Volt 07",
+     "chassis": "sprint",
+     "wheels": "terrain",
+     "engine": "v6",
+     "booster": "twin",
+     "wing": "sport",
+     "paint": 0,
+     "mount": "low",
+     "extra": null,
+     "decal": "07",
+     "rim": "std"
+    },
+    "timeMs": 19300,
+    "penaltyMs": 0,
+    "gems": 14,
+    "clean": 3,
+    "medal": "gold",
+    "endedAt": 1780000000005
+   },
+   {
+    "runId": "r8",
+    "trackId": "is",
+    "build": {
+     "name": "Volt 07",
+     "chassis": "sprint",
+     "wheels": "terrain",
+     "engine": "v6",
+     "booster": "twin",
+     "wing": "sport",
+     "paint": 0,
+     "mount": "low",
+     "extra": null,
+     "decal": "07",
+     "rim": "std"
+    },
+    "timeMs": 19600,
+    "penaltyMs": 0,
+    "gems": 14,
+    "clean": 3,
+    "medal": "gold",
+    "endedAt": 1780000000008
+   }
+  ],
+  "natt": [
+   {
+    "runId": "r3",
+    "trackId": "natt",
+    "build": {
+     "name": "Volt 07",
+     "chassis": "sprint",
+     "wheels": "terrain",
+     "engine": "v6",
+     "booster": "twin",
+     "wing": "sport",
+     "paint": 0,
+     "mount": "low",
+     "extra": null,
+     "decal": "07",
+     "rim": "std"
+    },
+    "timeMs": 21000,
+    "penaltyMs": 0,
+    "gems": 14,
+    "clean": 3,
+    "medal": "gold",
+    "endedAt": 1780000000003
+   },
+   {
+    "runId": "r6",
+    "trackId": "natt",
+    "build": {
+     "name": "Volt 07",
+     "chassis": "sprint",
+     "wheels": "terrain",
+     "engine": "v6",
+     "booster": "twin",
+     "wing": "sport",
+     "paint": 0,
+     "mount": "low",
+     "extra": null,
+     "decal": "07",
+     "rim": "std"
+    },
+    "timeMs": 21300,
+    "penaltyMs": 0,
+    "gems": 14,
+    "clean": 3,
+    "medal": "gold",
+    "endedAt": 1780000000006
+   },
+   {
+    "runId": "r9",
+    "trackId": "natt",
+    "build": {
+     "name": "Volt 07",
+     "chassis": "sprint",
+     "wheels": "terrain",
+     "engine": "v6",
+     "booster": "twin",
+     "wing": "sport",
+     "paint": 0,
+     "mount": "low",
+     "extra": null,
+     "decal": "07",
+     "rim": "std"
+    },
+    "timeMs": 21600,
+    "penaltyMs": 0,
+    "gems": 14,
+    "clean": 3,
+    "medal": "gold",
+    "endedAt": 1780000000009
+   }
+  ]
+ },
+ "last": {
+  "moln": {
+   "runId": "r7",
+   "trackId": "moln",
+   "build": {
+    "name": "Volt 07",
+    "chassis": "sprint",
+    "wheels": "terrain",
+    "engine": "v6",
+    "booster": "twin",
+    "wing": "sport",
+    "paint": 0,
+    "mount": "low",
+    "extra": null,
+    "decal": "07",
+    "rim": "std"
+   },
+   "timeMs": 17100,
+   "penaltyMs": 0,
+   "gems": 14,
+   "clean": 3,
+   "medal": "silver",
+   "endedAt": 1780000000007
+  },
+  "is": {
+   "runId": "r8",
+   "trackId": "is",
+   "build": {
+    "name": "Volt 07",
+    "chassis": "sprint",
+    "wheels": "terrain",
+    "engine": "v6",
+    "booster": "twin",
+    "wing": "sport",
+    "paint": 0,
+    "mount": "low",
+    "extra": null,
+    "decal": "07",
+    "rim": "std"
+   },
+   "timeMs": 19600,
+   "penaltyMs": 0,
+   "gems": 14,
+   "clean": 3,
+   "medal": "gold",
+   "endedAt": 1780000000008
+  },
+  "natt": {
+   "runId": "r9",
+   "trackId": "natt",
+   "build": {
+    "name": "Volt 07",
+    "chassis": "sprint",
+    "wheels": "terrain",
+    "engine": "v6",
+    "booster": "twin",
+    "wing": "sport",
+    "paint": 0,
+    "mount": "low",
+    "extra": null,
+    "decal": "07",
+    "rim": "std"
+   },
+   "timeMs": 21600,
+   "penaltyMs": 0,
+   "gems": 14,
+   "clean": 3,
+   "medal": "gold",
+   "endedAt": 1780000000009
+  }
+ },
+ "lastAwarded": "r9",
+ "sound": true,
+ "reducedMotion": false,
+ "prototypeMs": null
+}

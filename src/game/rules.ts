@@ -101,14 +101,38 @@ export function sanitizeBuild(raw: unknown, fallbackName = "Volt 07"): Build {
   };
 }
 
-export interface Progress { total: number; finished: string[]; secrets: string[]; missions: string[] }
+export interface Progress {
+  total: number; finished: string[]; secrets: string[]; missions: string[];
+  best?: Record<string, { timeMs: number }[]>;
+}
+/** The three first tracks; bonus tracks only count what was done after them. */
+const FIRST = ["moln", "is", "natt"];
+export function deeds(p: Progress, kind: "gears" | "missions" | "golds"): number {
+  return TRACKS.filter((t) => !FIRST.includes(t.id)).filter((t) => {
+    if (kind === "gears") return p.secrets.includes(t.id);
+    if (kind === "missions") return p.missions.includes(t.mission);
+    const best = p.best?.[t.id]?.[0];
+    return !!best && medalFor(best.timeMs, t) === "gold";
+  }).length;
+}
+const DEED_TEXT = { gears: "Hitta kugghjulet", missions: "Klara uppdraget", golds: "Ta guld" };
+/** What still has to be done before a locked track opens. */
+export function lockText(p: Progress, t: Track): string {
+  if (t.unlock) return `${DEED_TEXT[t.unlock.kind]} på ${t.unlock.n} nya banor (${deeds(p, t.unlock.kind)}/${t.unlock.n})`;
+  const chain = TRACKS.filter((x) => !x.unlock);
+  return "Gå i mål på " + (chain[chain.findIndex((x) => x.id === t.id) - 1]?.name ?? "banan före");
+}
+export function missionText(t: Track): string {
+  const { kind, n } = t.goal;
+  if (kind === "clean") return `Gör ${n === 3 ? "tre" : n} rena landningar i ett lopp`;
+  if (kind === "gems") return `Samla minst ${n} kristaller utan att nudda räcket`;
+  if (kind === "boost") return `Gå i mål med högst ${n.toFixed(1).replace(".", ",")} s boost`;
+  if (kind === "noreset") return "Gå i mål utan en enda återställning";
+  if (kind === "secret") return "Hitta kugghjulet och gå i mål";
+  return `Gå i mål på ${n} s`;
+}
 export const EXTRA_HINTS: Record<ExtraId, string> = {
   trim: "Gå i mål på Molnpasset", cell: "Samla 24 kristaller", shield: "Gå i mål på Isklyftan",
-};
-export const MISSION_TEXT: Record<string, string> = {
-  clean: "Gör tre rena landningar i ett lopp",
-  ice: "Samla minst 10 kristaller utan att nudda räcket",
-  power: "Gå i mål med högst 2,0 s boost",
 };
 
 export function unlocks(p: Progress) {
@@ -116,7 +140,12 @@ export function unlocks(p: Progress) {
   if (p.finished.includes("moln")) extras.push("trim");
   if (p.total >= 24) extras.push("cell");
   if (p.finished.includes("is")) extras.push("shield");
-  const tracks = TRACKS.filter((_, i) => i === 0 || p.finished.includes(TRACKS[i - 1]!.id)).map((t) => t.id);
+  const chain = TRACKS.filter((t) => !t.unlock);
+  const tracks = TRACKS.filter((t) => {
+    if (t.unlock) return deeds(p, t.unlock.kind) >= t.unlock.n;
+    const i = chain.indexOf(t);
+    return i === 0 || p.finished.includes(chain[i - 1]!.id);
+  }).map((t) => t.id);
   const rims = ["std"];
   if (p.missions.includes("clean")) rims.push("#FFB52E");
   if (p.missions.includes("ice")) rims.push("#B5F8FF");

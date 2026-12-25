@@ -1,9 +1,10 @@
 /** Garage screen: parts, paint, builds, mounting and the choice of course. */
-import { PARTS, TRACKS, trackById } from "../game/content.ts";
+import { PARTS, TRACKS, trackById, worldOf } from "../game/content.ts";
 import { newSeed } from "../game/mix.ts";
 import {
-  DECALS, DECAL_NAMES, EXTRA_HINTS, GROUPS, MISSION_TEXT, OPTIONS, PAINTS, PAINT_NAMES, RIMS, RIM_NAMES,
+  DECALS, DECAL_NAMES, EXTRA_HINTS, GROUPS, OPTIONS, PAINTS, PAINT_NAMES, RIMS, RIM_NAMES,
   boostSeconds, defaultBuild, formatTime, massOf, meters, partsOf, unlocks, type Build, type ExtraId, type Group,
+ lockText, missionText,
 } from "../game/rules.ts";
 import { carPreview, extraPreview, partPreview } from "../render/previews.ts";
 import { closePanel, dialog, note, openPanel, panelTitle, trackName, type Context } from "./context.ts";
@@ -411,12 +412,12 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
         el("small", { text: `${t.length} m · ${({ clear: "klart", snow: "snö", rain: "regn" })[t.weather]}` }),
         unlocked
           ? el("small", { text: best ? "Rekord " + formatTime(best.timeMs) : "Inget rekord än" })
-          : el("small", { class: "lock", html: icon("lock") }, [el("span", { text: "Gå i mål på " + TRACKS[i - 1]!.name })]),
+          : el("small", { class: "lock", html: icon("lock") }, [el("span", { text: lockText(ctx.profile, t) })]),
         el("small", { text: `Guld ${times[0]} s · silver ${times[1]} s · brons ${times[2]} s` }),
-        el("small", { text: (ctx.profile.missions.includes(t.mission) ? "✓ " : "Uppdrag: ") + MISSION_TEXT[t.mission] }),
+        el("small", { text: (ctx.profile.missions.includes(t.mission) ? "✓ " : "Uppdrag: ") + missionText(t) }),
         el("small", { text: ctx.profile.secrets.includes(t.id) ? "✓ Kugghjulet hittat" : "Ett gömt kugghjul väntar" }),
       ]);
-      b.querySelector<HTMLElement>(".art")!.style.backgroundImage = `url(${({ moln: "/art/molnpasset.png", is: "/art/isklyftan.webp", natt: "/art/nattreaktorn.webp" })[t.id]})`;
+      b.querySelector<HTMLElement>(".art")!.style.backgroundImage = `url(${worldOf(t).art})`;
       b.addEventListener("click", () => {
         if (!unlocked) return ctx.synth.play("error");
         ctx.trackId = t.id;
@@ -451,8 +452,7 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
   }
 
   function setSky(): void {
-    const art: Record<string, string> = { moln: "/art/molnpasset.png", is: "/art/isklyftan.webp", natt: "/art/nattreaktorn.webp" };
-    $("#sky").style.backgroundImage = `url(${art[ctx.trackId]})`;
+    $("#sky").style.backgroundImage = `url(${worldOf(trackById(ctx.trackId)).art})`;
   }
 
   /* ---------- Wiring ---------- */

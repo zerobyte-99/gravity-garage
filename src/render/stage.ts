@@ -1,6 +1,6 @@
 /** One renderer and one scene: the garage turntable and the currently loaded world. */
 import * as T from "three";
-import type { Track } from "../game/content.ts";
+import { worldOf, type Track } from "../game/content.ts";
 import type { Build } from "../game/rules.ts";
 import { centerX, roadHeight, slopeX } from "../game/track.ts";
 import { buildCar, MOUNTS, type CarModel } from "./car.ts";
@@ -18,6 +18,8 @@ export type View = (typeof VIEWS)[number];
 export interface CarPose {
   position: T.Vector3; quaternion: T.Quaternion; s: number; lateral: number; speed: number; boost: boolean;
   grounded: boolean; steer: number; wheelSpin: number; wheelDrop: number[];
+  /** Race time in seconds, for things that move on the course. */
+  clock?: number;
 }
 export interface Ghost { model: CarModel; s: number; spin: number }
 
@@ -148,13 +150,13 @@ export function createStage(canvas: HTMLCanvasElement) {
     scene.add(course.root);
     const theme = THEMES[t.id]!;
     weather = buildWeather(scene, t, Math.min(innerWidth, innerHeight) < 600);
-    if (t.id === "natt") whale = buildWhale(scene, t);
+    if (t.world === "natt") whale = buildWhale(scene, t);
     scene.fog = new T.Fog(theme.fog, theme.fogNear, theme.fogFar);
     light.hemi.color.set(theme.hemi[0]);
     light.hemi.groundColor.set(theme.hemi[1]);
     light.key.color.set(theme.key);
     // Full rim light glares off the darker roads of the later worlds.
-    light.rim.intensity = t.id === "moln" ? 3.8 : 1.8;
+    light.rim.intensity = worldOf(t).rim;
     const model = setCar(build);
     model.setDamage(false, false);
     raceShadow.visible = true;
@@ -240,6 +242,7 @@ export function createStage(canvas: HTMLCanvasElement) {
       const back = new T.Vector3(0, 0.6, 3.6).applyQuaternion(p.quaternion).add(p.position);
       effects.boost(back, new T.Vector3(0, 0, -p.speed));
     }
+    course.setClock(p.clock ?? 0);
     course.update(time, p.s);
     weather!.update(time, camera, p.speed);
     whale?.update(time, p.s);

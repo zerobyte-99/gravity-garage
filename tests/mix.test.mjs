@@ -17,8 +17,8 @@ test("K8 hundra frön per värld ger giltiga, upprepbara placeringar", () => {
       const m = mixTrack(t, seed);
       assert.deepEqual(m, mixTrack(t, seed));
       seen.add(JSON.stringify([m.crates, m.gems]));
-      assert.equal(m.crates.length, 10);
-      assert.equal(m.gems.length, 17);
+      assert.equal(m.crates.length, t.crates.length);
+      assert.equal(m.gems.length, t.gems.length);
       assert.deepEqual([m.gaps, m.gates, m.secret], [t.gaps, t.gates, t.secret]);
       for (const [s, x] of m.crates) {
         assert.ok(LANES.includes(x), `${t.id} ${seed} ${s},${x}`);

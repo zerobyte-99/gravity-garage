@@ -45,6 +45,12 @@ export function roadHeight(t: Track, s: number): number | null {
   return 0;
 }
 
+/** Every crate at a given race time: the fixed ones first, then the sliding ones. */
+export function cratesAt(t: Track, seconds: number): Point[] {
+  if (!t.movers?.length) return t.crates;
+  return [...t.crates, ...t.movers.map(([s, reach, period]): Point => [s, reach * Math.sin((seconds / period) * Math.PI * 2 + s)])];
+}
+
 export const SECRET_HALF = 18;
 export const SECRET_BULGE = 5.4;
 /** +1 or -1: the side of the road the hidden path is on. */
