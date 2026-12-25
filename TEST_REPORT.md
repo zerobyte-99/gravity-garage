@@ -1,4 +1,4 @@
-# Testrapport för Gravity Garage 1.0.0
+# Testrapport för Gravity Garage 1.0.1
 
 Datum: 2026-12-25. Alla webbläsarprov kördes mot den byggda containern om inget annat anges.
 
@@ -18,6 +18,18 @@ Inget prov är underkänt. Två prov kan inte godkännas här eftersom de kräve
 - Bildtiden varierar med värddatorns övriga last. Två av de tidigare 60-sekunderskörningarna vid 1920×1080 gav cirka 47 bilder/s (2809 och 2835 bilder, p95 33,4 ms), och en vid 390×844 gav p95 33,3 ms. Senare körningar låg på 60 bilder/s. Alla låg över 30 fps-gränsen.
 - V1 bygger på granskning av stillbilder. Flimmer i rörelse kan inte avgöras från dem.
 - Går en förare i mål under ett nätavbrott räknas tiden när anslutningen är tillbaka. Vid omladdning under lopp fortsätter föraren från senaste porten.
+
+## Tillägg i 1.0.1: pekskärmsstyrning
+
+Ratt, kameravyer och större träffytor. Proven använder emulerade beröringar i Chromium; ingen fysisk telefon eller surfplatta har testats. verify, e2e (alla fem), ui, quality, WebKit och acceptance kördes om mot 1.0.1. D1 från ren kopia (inklusive tiden till healthy) kördes på 1.0.0. Efter den körningen lades ett skydd mot dubbla tryck till på paus-, återställnings- och kameraknapparna; verify, T1–T5, V2 och ui kördes om. Pekskärmslayouten avviker nu avsiktligt från `reference/touch.jpg` (ratt i stället för pilar), på användarens begäran; jämförelsebilden i `evidence/jamforelse/` visar den gamla layouten. Andra fingrets tryck är inte provat på iPhone.
+
+| Prov | Resultat | Observerat | Evidens |
+|---|---|---|---|
+| T1 ratt och pedaler i 390×844, 844×390, 320×568, 1024×768 | godkänt | Proportionell styrning, bilen svänger, glid mellan broms och boost, inga överlapp | `evidence/kvalitet/t1-*.png` |
+| T2 hållen ratt och boost genom nedräkning och återställning | godkänt | Ligger kvar utan nytt tryck | `logg-acceptans.txt` |
+| T3 andra fingret på paus och återställning | godkänt | Fungerar medan boost hålls | `logg-acceptans.txt` |
+| T4 kamerautskärning, 47 px simulerad | godkänt | Alla reglage innanför | `logg-acceptans.txt` |
+| T5 kameraknappen | godkänt | Tre vyer, valet sparas efter omladdning | `evidence/kvalitet/t5-*.png` |
 
 ## Miljö och kommandon
 
@@ -83,7 +95,7 @@ Loggar: `evidence/version/verify.txt`, `evidence/e2e/logg-*.txt`, `evidence/ui/l
 
 Elmotorn når 80 km/h 0,30 s före V6. V8 har 17,6 km/h högre toppfart. Monsterhjul glider 1,76 m mot 3,21 m för Slicks på snö. Hög raket ger −29,7° nosvinkel mot −14,4° för låg.
 
-## Avslutande omstart
+## Avslutande omstart (1.0.0)
 
 Bygget verifierades från en ren kopia (D1), därefter byggdes och startades den riktiga containern om från projektroten. e2e solo och hela acceptance-skriptet kördes mot den slutliga containern.
 

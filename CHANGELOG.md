@@ -1,5 +1,20 @@
 # Ändringar
 
+## 1.0.1
+
+Pekskärmar:
+
+- Ratt till vänster i stället för pilknappar. Dra tummen åt sidan, längre ger skarpare sväng. Ratten går tillbaka när du släpper.
+- Kameraknapp till höger med tre vyer: bakom bilen, högt uppifrån och förarvy. C på tangentbord. Valet sparas.
+- Tummen kan glida mellan broms och boost, och träffytorna når utanför knapparna.
+- Paus, Återställ, Starta om och kameran går att trycka med andra fingret medan en knapp hålls.
+- Större pedaler utan tangentbokstäver, och fria från kamerautskärningen i liggande läge.
+- Ingen meny vid långtryck under lopp.
+
+Pekskärmslayouten avviker avsiktligt från `reference/touch.jpg`.
+
+MIT-licens tillagd. Tangentbord och mus styr som förut. Fysik, banor och rekordregler är oförändrade.
+
 ## 1.0.0 (2026-12-25)
 
 Prototypen är ersatt av det färdiga spelet.

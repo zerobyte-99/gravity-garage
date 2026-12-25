@@ -12,6 +12,9 @@ import { buildWeather } from "./weather.ts";
 import { buildWhale } from "./whale.ts";
 
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(n, b));
+export const VIEWS = ["chase", "high", "driver"] as const;
+export type View = (typeof VIEWS)[number];
+
 export interface CarPose {
   position: T.Vector3; quaternion: T.Quaternion; s: number; lateral: number; speed: number; boost: boolean;
   grounded: boolean; steer: number; wheelSpin: number; wheelDrop: number[];
@@ -104,6 +107,7 @@ export function createStage(canvas: HTMLCanvasElement) {
 
   function enterGarage() {
     racing = false;
+    if (car) car.root.visible = true;
     leaveWorld();
     garage.visible = true;
     scene.fog = null;
@@ -187,6 +191,9 @@ export function createStage(canvas: HTMLCanvasElement) {
     });
   }
 
+  /** Which race camera is used: behind the car, high above, or from the driver's seat. */
+  let view: View = "chase";
+
   function raceFrame(p: CarPose, dt: number, time: number, reduced: boolean) {
     if (!car || !course || !track) return;
     placeCar(car, p, dt);
@@ -215,6 +222,19 @@ export function createStage(canvas: HTMLCanvasElement) {
       p.position.z + dist,
     );
     camera.lookAt(cx + sl * 8 + follow.x * 0.71, (aspect > 1.15 ? 0.55 : 1.59) + Math.max(0, follow.y) * 0.68, p.position.z - 8);
+    if (view === "high") {
+      // Higher and further back with the same aim point, to see more of the road ahead.
+      camera.position.y += 3.5;
+      camera.position.z += 4;
+      camera.lookAt(cx + sl * 8 + follow.x * 0.71, (aspect > 1.15 ? 0.55 : 1.59) + Math.max(0, follow.y) * 0.68, p.position.z - 8);
+    } else if (view === "driver") {
+      // Just above the bonnet. The own car is hidden so that nothing blocks the road.
+      const eye = p.position.y + 0.85;
+      camera.position.set(p.position.x + (Math.random() - 0.5) * jolt * 0.4, eye, p.position.z - 0.4);
+      camera.lookAt(p.position.x + sl * 14, eye - 1.6, p.position.z - 14);
+      raceShadow.visible = false;
+    }
+    car.root.visible = view !== "driver";
     camera.updateProjectionMatrix();
     if (p.boost) {
       const back = new T.Vector3(0, 0.6, 3.6).applyQuaternion(p.quaternion).add(p.position);
@@ -262,6 +282,9 @@ export function createStage(canvas: HTMLCanvasElement) {
     enterGarage,
     enterRace,
     raceFrame,
+    setView(next: View) {
+      view = next;
+    },
     daylight,
     setGhosts,
     moveGhost,

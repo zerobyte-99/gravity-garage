@@ -1632,3 +1632,150 @@ body.paneled #lobbychip {
   border-radius: 14px;
   background: #051125b3;
 }
+
+/* ---------- Touch driving ---------- */
+:root {
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+}
+#race {
+  -webkit-touch-callout: none;
+}
+/* The pads reach beyond their buttons: above, below and out to the screen edge. */
+.pad {
+  display: flex;
+  gap: inherit;
+  pointer-events: auto;
+  touch-action: none;
+  --under: max(4vh, env(safe-area-inset-bottom, 0px));
+  padding: 36px 6px var(--under);
+  margin: -36px -6px calc(-1 * var(--under));
+}
+#steerpad {
+  padding-left: var(--edge);
+  margin-left: calc(-1 * var(--edge));
+}
+#pedalpad {
+  padding-right: var(--edge);
+  margin-right: calc(-1 * var(--edge));
+}
+@media (pointer: coarse) {
+  :root {
+    --ctrl-w: clamp(84px, 11vw, 140px);
+    --ctrl-h: clamp(84px, 22vh, 130px);
+  }
+  #hud,
+  #progress,
+  #drive,
+  footer {
+    left: max(var(--edge), var(--sal));
+    right: max(var(--edge), var(--sar));
+  }
+  #steerpad {
+    padding-left: max(var(--edge), var(--sal));
+    margin-left: calc(-1 * max(var(--edge), var(--sal)));
+  }
+  #pedalpad {
+    padding-right: max(var(--edge), var(--sar));
+    margin-right: calc(-1 * max(var(--edge), var(--sar)));
+  }
+  .ctrl {
+    width: var(--ctrl-w);
+    height: var(--ctrl-h);
+    max-height: none;
+  }
+  .ctrl small {
+    display: none;
+  }
+  #nitro {
+    width: calc(var(--ctrl-w) * 1.25);
+  }
+}
+/* Wheel and camera button belong to touch screens; mouse and keyboard keep the arrows. */
+#wheelpad,
+#camera {
+  display: none;
+}
+@media (pointer: coarse) {
+  :root {
+    --wheel: clamp(140px, 42vh, 220px);
+    --view: 56px;
+  }
+  #steerpad {
+    display: none;
+  }
+  #wheelpad {
+    display: block;
+    padding-left: max(var(--edge), var(--sal));
+    margin-left: calc(-1 * max(var(--edge), var(--sal)));
+  }
+  #wheel {
+    width: var(--wheel);
+    height: var(--wheel);
+    border-radius: 50%;
+    background: #081631a6;
+    box-shadow: 0 6px 24px #0008;
+    transform: rotate(calc(var(--turn, 0) * 100deg));
+    transition: transform 0.18s ease-out;
+  }
+  #wheel.held {
+    transition: none;
+    background: #10234fc4;
+  }
+  #wheel svg {
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke-linecap: round;
+  }
+  #wheel .rim {
+    stroke: #dcecff;
+    stroke-width: 7;
+  }
+  #wheel .grip {
+    stroke: var(--blue);
+    stroke-width: 9;
+  }
+  #wheel .spoke {
+    stroke: #dcecff99;
+    stroke-width: 7;
+  }
+  #wheel .hub {
+    fill: #0b172b;
+    stroke: #dcecff;
+    stroke-width: 3;
+  }
+  #wheel .mark {
+    stroke: var(--lime);
+    stroke-width: 7;
+  }
+  /* Right side, from the bottom: pedals, speed, camera. */
+  #camera {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    right: 0;
+    bottom: calc(var(--ctrl-h) + 66px);
+    width: var(--view);
+    height: var(--view);
+    z-index: 1;
+    pointer-events: auto;
+  }
+  #velocity {
+    left: auto;
+    right: max(var(--edge), var(--sar));
+    transform: none;
+    text-align: right;
+    bottom: calc(max(4vh, env(safe-area-inset-bottom, 0px)) + var(--ctrl-h) + 10px);
+  }
+}
+@media (pointer: coarse) and (max-aspect-ratio: 11/10) {
+  :root {
+    --ctrl-w: max(60px, 18vw);
+    --ctrl-h: clamp(76px, 24vw, 128px);
+    --wheel: clamp(128px, 40vw, 220px);
+  }
+  #nitro {
+    width: max(72px, 22vw);
+  }
+}

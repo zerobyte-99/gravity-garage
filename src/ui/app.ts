@@ -4,7 +4,7 @@ import { profileStore, PROFILE_KEY, type Store } from "../game/profile.ts";
 import { defaultBuild, unlocks } from "../game/rules.ts";
 import { createInput } from "../input/input.ts";
 import { initPhysics } from "../physics/sim.ts";
-import { createStage } from "../render/stage.ts";
+import { createStage, VIEWS, type View } from "../render/stage.ts";
 import { closeDialog, closePanel, dialog, dialogEscape, dialogOpen, note, openPanel, panelTitle, trapFocus, type Context } from "./context.ts";
 import { $, all, button, el } from "./dom.ts";
 import { createGarage } from "./garage.ts";
@@ -26,7 +26,7 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
   const stage = createStage(canvas);
   const synth = createSynth();
   let running: ReturnType<typeof createRun> | null = null;
-  const input = createInput(all(".ctrl"), () => running?.active ?? false);
+  const input = createInput(all(".ctrl"), () => running?.active ?? false, $("#wheel"));
 
   const ctx: Context = {
     stage, synth, input, store,
@@ -106,7 +106,7 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
     const reduced = ctx.profile.reducedMotion;
     openPanel("Så spelar du", [
       note("Byt delar med korten längst ner. Dra bilen för att titta runt. Tryck på Provkör."),
-      note("Bilen gasar själv. Styr med pilarna eller A och D. Håll mellanslag för boost. Bromsa med S eller pil ned. På mobil används knapparna på skärmen."),
+      note("Bilen gasar själv. Styr med pilarna eller A och D. Håll mellanslag för boost. Bromsa med S eller pil ned. På pekskärm styr du med ratten: dra tummen åt sidan, längre ger skarpare sväng. Håll Boost eller Broms till höger. Kameraknappen byter vy (C på tangentbord)."),
       note("Samla kristaller, undvik lådorna och hoppa över tre raviner. R börjar om, F ställer bilen på banan och Escape pausar."),
       el("div", { class: "row wide" }, [
         button("Lugnare rörelser: " + (reduced ? "på" : "av"), () => {
@@ -134,9 +134,47 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
   }
   $("#help").addEventListener("click", help);
   $("#panelclose").addEventListener("click", closePanel);
-  $("#pause").addEventListener("click", () => run.pause());
-  $("#retry").addEventListener("click", () => run.restart());
-  $("#recover").addEventListener("click", () => run.recover());
+  // Browsers only send "click" for the first finger, and the other thumb may be holding boost.
+  const press = (selector: string, action: () => void) => {
+    const button = $(selector);
+    // Should a browser send "click" for that finger too, it must not count twice.
+    let handled = -1000;
+    button.addEventListener("click", () => {
+      if (performance.now() - handled > 400) action();
+    });
+    button.addEventListener("pointerup", (e) => {
+      if (e.pointerType !== "touch" || e.isPrimary) return;
+      if (document.elementFromPoint(e.clientX, e.clientY)?.closest("button") !== button) return;
+      handled = performance.now();
+      action();
+    });
+  };
+  press("#pause", () => run.pause());
+  press("#retry", () => run.restart());
+  press("#recover", () => run.recover());
+  // Camera view, remembered between visits when storage is allowed.
+  const VIEW_NAMES: Record<View, string> = { chase: "Bakom bilen", high: "Högt uppifrån", driver: "Förarvy" };
+  let view: View = "chase";
+  try {
+    view = VIEWS.find((v) => v === localStorage.getItem("gg.view")) ?? "chase";
+  } catch {
+    /* storage denied */
+  }
+  stage.setView(view);
+  const nextView = () => {
+    view = VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length]!;
+    stage.setView(view);
+    try {
+      localStorage.setItem("gg.view", view);
+    } catch {
+      /* storage denied */
+    }
+    if (run.state === "running") run.say(VIEW_NAMES[view], 1);
+  };
+  press("#camera", nextView);
+  // No long-press menu or pinch zoom (Safari) in the middle of a race.
+  $("#race").addEventListener("contextmenu", (e) => e.preventDefault());
+  document.addEventListener("gesturestart", (e) => ctx.screen === "race" && e.preventDefault());
 
   /* ---------- Global input ---------- */
   addEventListener("keydown", (e) => {
@@ -151,6 +189,7 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
       if (e.code === "Escape") run.pause();
       else if (e.code === "KeyR" && !e.repeat) run.restart();
       else if (e.code === "KeyF" && !e.repeat) run.recover();
+      else if (e.code === "KeyC" && !e.repeat) nextView();
       return;
     }
     if (e.code === "Escape") {
@@ -261,6 +300,8 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
       const s = run.sim;
       return {
         screen: ctx.screen,
+        input: input.read(),
+        view,
         run: run.state,
         track: s?.track.id ?? ctx.trackId,
         s: s?.s ?? 0,

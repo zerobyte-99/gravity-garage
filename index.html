@@ -80,16 +80,32 @@
         <div id="fuel"><i></i></div>
       </div>
       <div id="drive">
+        <div class="pad" id="wheelpad">
+          <div id="wheel" role="slider" aria-label="Ratt: dra åt sidan för att styra" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle class="rim" cx="50" cy="50" r="43" />
+              <path class="grip" d="M10 34A43 43 0 0 0 10 66M90 34A43 43 0 0 1 90 66" />
+              <path class="spoke" d="M9 50H36M64 50H91M50 64V91" />
+              <circle class="hub" cx="50" cy="50" r="14" />
+              <path class="mark" d="M50 3V14" />
+            </svg>
+          </div>
+        </div>
+        <div class="pad" id="steerpad">
         <button class="ctrl" data-key="left" aria-label="Vänster">
           <i data-icon="left"></i><small>A</small></button
         ><button class="ctrl" data-key="right" aria-label="Höger">
           <i data-icon="right"></i><small>D</small>
         </button>
+        </div>
         <div class="spacer"></div>
+        <div class="pad" id="pedalpad">
         <button class="ctrl" data-key="brake">BROMS<small>S</small></button
         ><button class="ctrl" id="nitro" data-key="boost">
           <i data-icon="bolt"></i>BOOST
         </button>
+        </div>
+        <button class="square" id="camera" type="button" aria-label="Byt kameravy"><i data-icon="camera"></i></button>
       </div>
     </div>
     <div id="mountlayer" hidden></div>

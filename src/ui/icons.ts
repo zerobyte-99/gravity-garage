@@ -8,6 +8,7 @@ const paths: Record<string, string> = {
   flag: "M4 22V4Q8 1 13 4T21 4V15Q17 17 12 14T4 14",
   fast: "M3 4L11 12 3 20M13 4L21 12 13 20",
   left: "M15 4L7 12 15 20",
+  camera: "M3 8H7L9 5H15L17 8H21V19H3ZM12 17A4 4 0 1 0 12 9A4 4 0 1 0 12 17",
   right: "M9 4L17 12 9 20",
   down: "M5 9L12 16 19 9",
   retry: "M4 10A8.5 8.5 0 1 1 6 18 M4 4V10H10",

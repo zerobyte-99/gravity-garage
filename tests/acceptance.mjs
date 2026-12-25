@@ -152,18 +152,183 @@ await check("B3 lack, fäste, fel släpp, ångra, tre byggplatser", async () => 
   return `${withWeight}; fel släpp: ${message}; två olika byggen kvar efter omladdning`;
 });
 
+/* ---------- Touch screens ---------- */
+const touch = async (width, height, profileExtra = {}) => {
+  // Tablets are touch screens too.
+  const page = await open(browser, app.url, width, height, { errors, touch: true, profile: profile(profileExtra) });
+  const cdp = await page.context().newCDPSession(page);
+  // Moves are delivered with the next frame, so wait before looking at the result.
+  const send = async (type, points = []) => {
+    await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+    await page.waitForTimeout(80);
+  };
+  const box = (key) => page.evaluate((k) => {
+    const r = document.querySelector(`[data-key=${k}]`).getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2, left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height };
+  }, key);
+  const on = () => page.$$eval(".ctrl.on", (b) => b.map((e) => e.dataset.key).sort().join());
+  return { page, send, box, on };
+};
+const at = (b, id, x = b.x, y = b.y) => ({ x, y, id });
+
+const steerOf = (page) => page.evaluate(() => window.gg.telemetry().input.steer);
+const wheelBox = async (page) => {
+  const r = await page.locator("#wheel").boundingBox();
+  return { x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2, left: r.x, right: r.x + r.width, top: r.y, bottom: r.y + r.height, w: r.width };
+};
+
+for (const [w, h] of [[390, 844], [844, 390], [320, 568], [1024, 768]])
+  await check(`T1 ${w}x${h} ratt, pedaler och träffytor`, async () => {
+    const { page, send, box, on } = await touch(w, h);
+    await toRunning(page);
+    const [brake, boost] = [await box("brake"), await box("boost")];
+    const wheel = await wheelBox(page);
+    assert.equal(await page.locator("#drive [data-key=left]").isVisible(), false);
+    assert.ok(wheel.w >= 128 && wheel.right < brake.left, `ratt ${wheel.w}`);
+    assert.ok(brake.right <= boost.left && Math.min(brake.w, brake.h, boost.w, boost.h) >= 60);
+    const point = (dx, dy = 0) => at(wheel, 1, wheel.x + dx * wheel.r, wheel.y + dy * wheel.r);
+    await send("touchStart", [point(0)]);
+    assert.equal(await steerOf(page), 0, "mitten styr inte");
+    await send("touchMove", [point(0.4)]);
+    const half = await steerOf(page);
+    assert.ok(half > 0.3 && half < 0.6, `halvt utslag ${half}`);
+    await send("touchMove", [point(0.95, 0.5)]);
+    assert.equal(await steerOf(page), 1);
+    await send("touchMove", [point(-0.95)]);
+    assert.equal(await steerOf(page), -1, "glid till andra sidan");
+    await send("touchMove", [point(-0.95, -2)]);
+    assert.equal(await steerOf(page), -1, "tummen får lämna ratten");
+    await send("touchEnd");
+    assert.equal(await steerOf(page), 0, "ratten går tillbaka");
+    // The wheel turns the car.
+    const before = await page.evaluate(() => window.gg.telemetry().lateral);
+    await send("touchStart", [point(0.9)]);
+    await page.waitForTimeout(700);
+    assert.ok((await page.evaluate(() => window.gg.telemetry().lateral)) > before + 0.5, "bilen svänger höger");
+    await send("touchEnd");
+    // Pedals: slide between them, hit just outside, and use them together with the wheel.
+    await send("touchStart", [at(brake, 1)]);
+    await send("touchMove", [at(boost, 1)]);
+    assert.equal(await on(), "boost", "glid broms till boost");
+    await send("touchMove", [at(brake, 1)]);
+    assert.equal(await on(), "brake");
+    await send("touchEnd");
+    await send("touchStart", [at(boost, 1, boost.right + 8, boost.y)]);
+    assert.equal(await on(), "boost", "strax utanför knappen");
+    await send("touchEnd");
+    await send("touchStart", [point(0.9), at(boost, 2)]);
+    assert.equal(await on(), "boost");
+    assert.ok((await steerOf(page)) > 0.9);
+    await page.screenshot({ path: `evidence/kvalitet/t1-${w}x${h}.png` });
+    await send("touchCancel");
+    assert.equal(await on(), "");
+    assert.equal(await steerOf(page), 0);
+    assert.equal(await page.locator(".ctrl small:visible").count(), 0, "tangentbokstäver på pekskärm");
+    await page.context().close();
+    return `ratt ${Math.round(wheel.w)} px, pedaler ${Math.round(brake.w)}x${Math.round(brake.h)} px`;
+  });
+
+await check("T2 hållen ratt och boost genom nedräkning och återställning", async () => {
+  const { page, send, box, on } = await touch(844, 390);
+  await page.click("#start");
+  await page.waitForSelector("#race:not([hidden])");
+  const wheel = await wheelBox(page);
+  await send("touchStart", [at(wheel, 1, wheel.right - 2), at(await box("boost"), 2)]);
+  await page.waitForFunction(() => window.gg.telemetry().run === "running");
+  await page.waitForTimeout(400);
+  assert.equal(await on(), "boost", "efter GO");
+  assert.equal(await steerOf(page), 1, "efter GO");
+  await page.keyboard.press("KeyF");
+  await page.waitForTimeout(400);
+  assert.equal(await on(), "boost", "efter återställning");
+  assert.equal(await steerOf(page), 1, "efter återställning");
+  await send("touchEnd");
+  assert.equal(await on(), "");
+  await page.context().close();
+  return "styrning och boost ligger kvar";
+});
+
+await check("T3 andra fingret når paus och återställning", async () => {
+  const { page, send, box } = await touch(844, 390);
+  await toRunning(page);
+  const boost = await box("boost");
+  const centre = (id) => page.evaluate((i) => {
+    const r = document.getElementById(i).getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2, id: 2 };
+  }, id);
+  const second = async (id) => {
+    const p = await centre(id);
+    await send("touchStart", [at(boost, 1), p]);
+    // touchEnd lifts the points it lists.
+    await send("touchEnd", [p]);
+  };
+  await send("touchStart", [at(boost, 1)]);
+  const time = await page.evaluate(() => window.gg.telemetry().timeMs);
+  await second("recover");
+  await page.waitForTimeout(150);
+  assert.ok((await page.evaluate(() => window.gg.telemetry().timeMs)) - time >= 2000, "återställning med andra fingret");
+  await second("pause");
+  await page.waitForTimeout(300);
+  assert.ok(await page.locator("#modal").isVisible(), "paus med andra fingret");
+  await send("touchEnd");
+  await page.context().close();
+  return "paus och återställning fungerar medan boost hålls";
+});
+
+await check("T5 kameraknappen byter vy och minns valet", async () => {
+  const { page, send, box } = await touch(844, 390);
+  await toRunning(page);
+  const boost = await box("boost");
+  const r = await page.locator("#camera").boundingBox();
+  const button = { x: r.x + r.width / 2, y: r.y + r.height / 2, id: 2 };
+  const view = () => page.evaluate(() => window.gg.telemetry().view);
+  const seen = [await view()];
+  // With the other thumb on boost, as in a race.
+  await send("touchStart", [at(boost, 1)]);
+  for (const name of ["high", "driver", "chase"]) {
+    await send("touchStart", [at(boost, 1), button]);
+    await send("touchEnd", [button]);
+    assert.equal(await view(), name);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `evidence/kvalitet/t5-${name}.png` });
+    seen.push(await view());
+  }
+  await send("touchEnd");
+  await page.locator("#camera").tap();
+  await page.reload();
+  await ready(page);
+  assert.equal(await view(), "high", "valet sparas");
+  await page.context().close();
+  return seen.join(" → ");
+});
+
+await check("T4 liggande telefon med kamerautskärning", async () => {
+  const { page, box } = await touch(844, 390);
+  // Stand-in for env(safe-area-inset-*), which headless browsers report as zero.
+  await page.addStyleTag({ content: ":root{--sal:47px !important;--sar:47px !important}" });
+  await toRunning(page);
+  const boost = await box("boost");
+  assert.ok(boost.right <= 844 - 47, `boost under utskärningen: ${boost.right}`);
+  for (const id of ["wheel", "camera", "pause", "retry", "velocity"]) {
+    const r = await page.locator(`#${id}`).boundingBox();
+    assert.ok(r.x >= 47 && r.x + r.width <= 844 - 47, `${id} ${r.x}`);
+  }
+  await page.context().close();
+  return "47 px fritt på båda sidor";
+});
+
 await check("V2 två fingrar, tangentbord och fokus", async () => {
   const page = await open(browser, app.url, 844, 390, { errors });
   await toRunning(page);
   const session = await page.context().newCDPSession(page);
   const points = await page.evaluate(() =>
-    ["right", "boost"].map((key, id) => {
-      const r = document.querySelector(`[data-key=${key}]`).getBoundingClientRect();
+    ["#wheel", "[data-key=boost]"].map((selector, id) => {
+      const r = document.querySelector(selector).getBoundingClientRect();
       return { x: r.x + r.width / 2, y: r.y + r.height / 2, id };
     }),
   );
   await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: points });
-  assert.equal(await page.locator(".ctrl.on").count(), 2);
+  assert.equal(await page.locator(".ctrl.on, #wheel.held").count(), 2);
   // One finger slides off its button before lifting.
   await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ ...points[0], y: 40 }, points[1]] });
   await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });

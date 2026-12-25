@@ -24,9 +24,9 @@ export const launch = (engine = "chromium") =>
         args: (process.env.CHROME_ARGS || "--enable-unsafe-swiftshader").split(" "),
       });
 
-export async function open(browser, url, width, height, { profile = null, errors = [] } = {}) {
+export async function open(browser, url, width, height, { profile = null, errors = [], touch } = {}) {
   const mobile = Math.min(width, height) < 500;
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: mobile, isMobile: mobile && browser.browserType().name() === "chromium" });
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch ?? mobile, isMobile: (touch ?? mobile) && browser.browserType().name() === "chromium" });
   if (profile)
     await context.addInitScript((p) => {
       if (!localStorage.getItem("gg.profile.v1")) localStorage.setItem("gg.profile.v1", JSON.stringify(p));
@@ -80,7 +80,7 @@ export async function layoutProblems(page) {
     }
     if (!modal && !panel) {
       const groups = ["#choose", "#rotate", "#tools", "#routes", "#start", "#stats", "#paint", "#builds", "header .logo", "#wallet", "#audio", "#help", "#lobbychip",
-        "#clock", "#count", "#velocity", "#drive [data-key=left]", "#drive [data-key=right]", "#drive [data-key=brake]", "#nitro", "#message", "#brief", "#progress", "#pause", "#retry", "#recover", "#place"]
+        "#clock", "#count", "#velocity", "#drive [data-key=left]", "#drive [data-key=right]", "#drive [data-key=brake]", "#wheel", "#camera", "#nitro", "#message", "#brief", "#progress", "#pause", "#retry", "#recover", "#place"]
         .map((q) => [q, document.querySelector(q)])
         .filter(([, e]) => e && visible(e));
       for (let i = 0; i < groups.length; i++)
