@@ -1,0 +1,33 @@
+{
+  "units": "SI",
+  "chassis": [
+    {"id":"sprint","name":"Sprint","kg":480,"drag":0.49,"width":1.95},
+    {"id":"titan","name":"Titan","kg":590,"drag":0.54,"width":2.20},
+    {"id":"pil","name":"Pil","kg":410,"drag":0.41,"width":1.78}
+  ],
+  "wheels":[
+    {"id":"terrain","name":"Terräng","kgEach":24,"radius":0.72,"grip":1.0,"snow":0.85},
+    {"id":"monster","name":"Monster","kgEach":36,"radius":0.87,"grip":1.2,"snow":1.1},
+    {"id":"slick","name":"Slicks","kgEach":18,"radius":0.64,"grip":1.05,"snow":0.59}
+  ],
+  "engines":[
+    {"id":"v6","name":"V6","kg":96,"newtons":9700,"maxMs":38},
+    {"id":"v8","name":"V8","kg":137,"newtons":10800,"maxMs":43},
+    {"id":"ev","name":"Elmotor","kg":112,"newtons":13100,"maxMs":36}
+  ],
+  "boosters":[
+    {"id":"twin","name":"Dubbel","kg":52,"newtons":10200,"seconds":3.1,"nozzles":2},
+    {"id":"giant","name":"Jätte","kg":67,"newtons":14300,"seconds":1.9,"nozzles":1},
+    {"id":"triple","name":"Trippel","kg":73,"newtons":8200,"seconds":4.5,"nozzles":3}
+  ],
+  "wings":[
+    {"id":"sport","name":"Sport","kg":19,"downforce":0.38},
+    {"id":"maxi","name":"Maxi","kg":32,"downforce":0.65},
+    {"id":"none","name":"Utan","kg":0,"downforce":0}
+  ],
+  "extras":[
+    {"id":"trim","name":"Balansvikt","kg":55,"unlock":"finish:moln"},
+    {"id":"cell","name":"Reservcell","kg":28,"unlock":"gems:24"},
+    {"id":"shield","name":"Stötbåge","kg":42,"unlock":"finish:is"}
+  ]
+}

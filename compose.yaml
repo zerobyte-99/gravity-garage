@@ -1,0 +1,7 @@
+services:
+  garage:
+    build: .
+    ports:
+      - "0.0.0.0:3456:3456"
+    init: true
+    restart: unless-stopped

@@ -1,0 +1,289 @@
+/** Builds one world from the shared track data. Only the selected course exists at a time. */
+import * as T from "three";
+import type { Track } from "../game/content.ts";
+import { RAMP_LENGTH, centerX, edgeAt, gapAt, gearPosition, roadHeight, secretSide, segments, slopeX } from "../game/track.ts";
+import { textDecal } from "./decals.ts";
+import { crateModel, gearModel, gemModel } from "./pickups.ts";
+import { amber, batch, box, cyl, dark, group, gun, ice, lime, mesh, plain, red, shade, std, steel, texture, white, discard } from "./kit.ts";
+
+export interface Theme {
+  fog: number; fogNear: number; fogFar: number; road: T.Material; ramp: T.Material; structure: T.Material;
+  glow: T.Material; glow2: T.Material; sky: string; hemi: [number, number]; key: number;
+}
+const roadMoln = std(0x18283d, 0.39, 0.62);
+const plate = std(0x2b405e, 0.47, 0.44);
+export const THEMES: Record<string, Theme> = {
+  moln: {
+    fog: 0x9bbee6, fogNear: 68, fogFar: 263, road: roadMoln, ramp: gun, structure: plate, glow: ice,
+    glow2: plain(0x269dd9), sky: "/art/molnpasset.png", hemi: [0xd9ecff, 0xaabddc], key: 0xffebd8,
+  },
+  is: {
+    fog: 0x6f93bd, fogNear: 55, fogFar: 245, road: std(0x35506e, 0.02, 0.94), ramp: std(0x587a9c, 0.05, 0.85),
+    structure: std(0x52739b, 0.25, 0.3), glow: plain(0x8ff3ff), glow2: plain(0x7aa6ff), sky: "/art/isklyftan.webp",
+    hemi: [0xcfe6ff, 0x7f9fce], key: 0xbfd8ff,
+  },
+  natt: {
+    fog: 0x1d1a44, fogNear: 50, fogFar: 235, road: std(0x141a30, 0.04, 0.92), ramp: std(0x252a4a, 0.5, 0.35),
+    structure: std(0x3b2f62, 0.45, 0.42), glow: plain(0x35f0d0), glow2: plain(0xb071ff), sky: "/art/nattreaktorn.webp",
+    hemi: [0xbdb4ff, 0x4a4f8c], key: 0xc9b8ff,
+  },
+};
+
+export interface Course {
+  root: T.Group;
+  theme: Theme;
+  setGem(index: number, visible: boolean): void;
+  setCrate(index: number, visible: boolean): void;
+  setGear(visible: boolean): void;
+  reset(): void;
+  update(time: number, playerS: number): void;
+  dispose(): void;
+}
+
+const CHUNK = 90;
+const stripe = plain(0xe4eeff);
+const iceSheet = std(0x9fe8ff, 0.55, 0.08);
+// Softer on the road, so the sheen reads as ice and not as a lamp.
+const icePatch = std(0x6fb0d8, 0.1, 0.7);
+
+export function buildCourse(t: Track): Course {
+  const theme = THEMES[t.id] ?? THEMES.moln!;
+  const root = new T.Group();
+  const chunks = new Map<number, T.Group>();
+  const chunk = (s: number) => {
+    const k = Math.floor(s / CHUNK);
+    let g = chunks.get(k);
+    if (!g) chunks.set(k, (g = group(root)));
+    return g;
+  };
+  /** Frame aligned with the road at s (y = road surface). */
+  const frame = (s: number, y = roadHeight(t, s) ?? 0) => {
+    const f = group(chunk(s), centerX(t, s), y, -s);
+    f.rotation.order = "YXZ";
+    f.rotation.y = -Math.atan(slopeX(t, s));
+    return f;
+  };
+  const isIce = (s: number) => t.id === "is" && ((s >= 180 && s <= 274) || (s >= 388 && s <= 458));
+
+  for (const [s0, s1] of segments(t)) {
+    const mid = (s0 + s1) / 2;
+    const y0 = roadHeight(t, s0)!,
+      y1 = roadHeight(t, s1)!;
+    const len = Math.hypot(s1 - s0, y1 - y0) * 1.02;
+    const r = frame(mid, (y0 + y1) / 2);
+    r.rotation.x = Math.atan((y1 - y0) / (s1 - s0));
+    const left = edgeAt(t, mid, -1),
+      right = edgeAt(t, mid, 1);
+    const up = y1 > y0 + 0.02;
+    const k = Math.round(mid);
+    box(r, up ? theme.ramp : theme.road, (right - left) / 2, -0.27, 0, left + right + 0.7, 0.54, len);
+    if (isIce(mid)) box(r, icePatch, 0, 0.006, 0, 19, 0.012, len);
+    for (const i of [-1, 1]) {
+      const a = edgeAt(t, s0, i),
+        b = edgeAt(t, s1, i);
+      const rail = group(r, (i * (a + b)) / 2, 0, 0);
+      rail.rotation.y = -Math.atan((i * (b - a)) / (s1 - s0));
+      box(rail, gun, 0, 0.28, 0, 0.68, 0.78, len);
+      box(rail, k % 16 < 8 ? theme.glow : theme.glow2, 0, 0.69, 0, 0.58, 0.051, len);
+      box(r, white, i * 9.31, 0.014, 0, 0.119, 0.022, len);
+      if (k % 8 < 2) box(r, steel, i * 3.3, 0.022, 0, 0.12, 0.02, len);
+      if (up && k % 4 < 2) box(r, lime, i * 3.98, 0.039, 0, 8.35, 0.047, 0.481).rotation.y = -i * 0.24;
+      if (!up && k % 16 < 2 && Math.abs((i > 0 ? right : left) - 10.15) < 0.1) {
+        box(r, gun, i * 9.96, 1.35, 0, 0.486, 2.85, 0.61);
+        box(r, theme.glow, i * 9.95, 2.52, 0, 0.537, 0.453, 0.642);
+      }
+    }
+    if (k % 8 < 2) box(r, gun, 0, 0.016, 0, 19.5, 0.015, 0.072);
+  }
+
+  // Ramp lips, support pylons and the magnetic landing fields.
+  const fields: T.Mesh[] = [];
+  const fieldMaterial = new T.MeshBasicMaterial({
+    transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
+    map: texture(128, 256, (c, w, h) => {
+      for (let i = 0; i < 8; i++) {
+        c.strokeStyle = `rgba(120,240,255,${0.16 + i * 0.09})`;
+        c.lineWidth = 7;
+        c.beginPath();
+        c.moveTo(6, h - i * 30 - 6);
+        c.lineTo(w / 2, h - i * 30 - 30);
+        c.lineTo(w - 6, h - i * 30 - 6);
+        c.stroke();
+      }
+    }),
+  });
+  for (const [a, b] of t.gaps) {
+    const lip = frame(a - 0.3);
+    box(lip, amber, 0, 0.05, 0, 19.6, 0.08, 0.55);
+    for (const s of [a - 2, a - RAMP_LENGTH / 2, b + 2]) {
+      const y = roadHeight(t, s) ?? 0;
+      for (const i of [-1, 1]) cyl(chunk(s), theme.structure, centerX(t, s) + i * 7, y - 20, -s, 0.7, 1.5, 39, "y", 6);
+    }
+    for (let j = 0; j < 3; j++) {
+      const f = frame(b + 3 + j * 4);
+      const m = mesh(f, new T.PlaneGeometry(17, 3.6), fieldMaterial, 0, 0.07 + j * 0.002, 0);
+      m.rotation.x = -Math.PI / 2;
+      fields.push(m);
+      f.userData.field = true;
+    }
+    // Field emitters beside the landing: the visible reason the jump is caught.
+    for (const i of [-1, 1]) {
+      const f = frame(b + 1.5);
+      box(f, gun, i * 10.9, 0.9, 0, 0.9, 1.8, 1.4, 0.15);
+      cyl(f, theme.glow, i * 10.9, 2.1, 0, 0.45, 0.2, 0.7, "y", 10);
+    }
+  }
+
+  // Checkpoint portals and the finish.
+  t.gates.forEach((s, n) => {
+    const g = frame(s, 0);
+    const finish = n === t.gates.length - 1;
+    const wide = Math.max(10.05, edgeAt(t, s, secretSide(t)) + 0.6);
+    for (const i of [-1, 1]) {
+      const x = i === secretSide(t) ? wide : 10.05;
+      box(g, theme.structure, x * i, 4.24, 0, 1.26, 9.3, 1.59, 0.18).rotation.z = 0.12 * i;
+      box(g, finish ? lime : theme.glow, x * i, 4.25, 0.84, 0.224, 8.75, 0.055).rotation.z = 0.12 * i;
+      box(g, white, 8.58 * i, 9, 0, 3.8, 1.26, 1.55).rotation.z = -i * 0.53;
+    }
+    box(g, theme.structure, 0, 9.82, 0, 14.7, 1.24, 1.52);
+    box(g, finish ? lime : theme.glow, 0, 9.29, 0.81, 14.53, 0.145, 0.12);
+    if (finish) {
+      for (let j = 0; j < 20; j++) for (let k = 0; k < 2; k++) box(g, (j + k) % 2 ? dark : white, j - 9.5, 0.046, k, 1, 0.04, 1);
+      mesh(g, new T.PlaneGeometry(9, 2.25), textDecal("MÅL", "#d2ff32", 1024, 256), 0, 11.6, 0.1);
+      for (const i of [-1, 1]) {
+        cyl(g, steel, i * 8, 12, 0, 0.09, 0.09, 3.4);
+        for (let j = 0; j < 4; j++) for (let k = 0; k < 3; k++) box(g, (j + k) % 2 ? dark : white, i * 8 + (j + 0.5) * 0.55, 13.4 - k * 0.55, 0, 0.55, 0.55, 0.08);
+      }
+    } else for (let j = -1; j < 2; j++) for (const i of [-1, 1]) box(g, lime, j * 2.35 + i * 0.393, 9.992, 0.81, 0.974, 0.204, 0.062).rotation.z = -i * 0.55;
+  });
+
+  // Signs with arrows before every ramp.
+  const arrow = textDecal("▲ ▲ ▲", "#d2ff32", 1024, 256);
+  for (const [a] of t.gaps) {
+    const g = frame(a - RAMP_LENGTH - 14, 0);
+    for (const i of [-1, 1]) {
+      box(g, gun, i * 11.6, 1.6, 0, 0.25, 3.2, 0.25);
+      box(g, theme.structure, i * 11.6, 3.7, 0, 3.4, 1.3, 0.2, 0.08);
+      mesh(g, new T.PlaneGeometry(3, 0.75), arrow, i * 11.6, 3.7, 0.12);
+    }
+  }
+
+  scenery(t, theme, chunk);
+
+  // Hidden path: a light screen hides the cog wheel; a small signal marks the way in.
+  const side = secretSide(t);
+  const screen = frame(t.secret[0] + 1, 0);
+  const screenMaterial = new T.MeshBasicMaterial({ color: 0x7c5cff, transparent: true, opacity: 0.6, depthWrite: false, side: T.DoubleSide });
+  const panel = mesh(screen, new T.PlaneGeometry(9, 3.4), screenMaterial, side * 10.7, 1.9, 0);
+  panel.rotation.y = Math.PI / 2;
+  panel.userData.field = true;
+  for (const z of [-4.6, 4.6]) box(screen, gun, side * 10.7, 1.9, z, 0.3, 3.8, 0.3);
+  const signal = frame(t.secret[0] - 17, 0);
+  box(signal, amber, side * 9.2, 0.05, 0, 0.5, 0.04, 4);
+  box(signal, amber, side * 10.1, 1.5, 3, 0.35, 0.35, 0.35, 0.1);
+
+  chunks.forEach((g) => {
+    // Fields and screens animate, so they stay separate meshes.
+    const moving = g.children.filter((c) => c.children.some((m) => m.userData.field));
+    moving.forEach((m) => root.add(m));
+    batch(g);
+  });
+
+  const crates = t.crates.map(([s, x]) => {
+    const g = crateModel(root);
+    g.position.set(centerX(t, s) + x, (roadHeight(t, s) ?? 0) + 1.27, -s);
+    g.rotation.y = -Math.atan(slopeX(t, s));
+    shade(root, centerX(t, s) + x, -s, 3.6, 3.6, (roadHeight(t, s) ?? 0) + 0.03);
+    return { g, shadow: root.children[root.children.length - 1]! };
+  });
+  const gems = t.gems.map(([s, x]) => {
+    const gem = gemModel(root);
+    gem.root.position.set(centerX(t, s) + x, gapAt(t, s) >= 0 ? 7 : (roadHeight(t, s) ?? 0) + 1.62, -s);
+    return gem;
+  });
+  const gearAt = gearPosition(t);
+  const gear = gearModel(root);
+  gear.position.set(centerX(t, gearAt[0]) + gearAt[1], 1.7, -gearAt[0]);
+
+  return {
+    root,
+    theme,
+    setGem(i, v) { if (gems[i]) gems[i]!.root.visible = v; },
+    setCrate(i, v) { const c = crates[i]; if (c) c.g.visible = c.shadow.visible = v; },
+    setGear(v) { gear.visible = v; },
+    reset() {
+      gems.forEach((g) => (g.root.visible = true));
+      crates.forEach((c) => (c.g.visible = c.shadow.visible = true));
+      gear.visible = true;
+    },
+    update(time, playerS) {
+      for (const g of gems) {
+        g.ring.rotation.y = time * 2.4;
+        g.core.rotation.y = -time * 2;
+      }
+      gear.rotation.y = time * 1.6;
+      fieldMaterial.opacity = 0.62 + 0.3 * Math.sin(time * 6);
+      screenMaterial.opacity = 0.55 + 0.08 * Math.sin(time * 3);
+      // Far sections are fogged out anyway.
+      chunks.forEach((g, k) => (g.visible = (k + 1) * CHUNK > playerS - 70 && k * CHUNK < playerS + 340));
+    },
+    dispose() {
+      discard(root);
+      root.removeFromParent();
+      fieldMaterial.map?.dispose();
+      fieldMaterial.dispose();
+      screenMaterial.dispose();
+    },
+  };
+}
+
+/** Distinct silhouettes per world, placed well outside the drivable area. */
+function scenery(t: Track, theme: Theme, chunk: (s: number) => T.Group): void {
+  for (let j = 0; j < Math.ceil((t.length + 140) / 13); j++) {
+    const s = j * 13 + 8;
+    const g = chunk(s);
+    const x = centerX(t, s) + (j % 2 ? 1 : -1) * (27 + 20 * Math.sin(j * 1.76) ** 2);
+    const h = 10 + 25 * Math.cos(j * 2.85) ** 4;
+    if (t.id === "moln") {
+      cyl(g, theme.structure, x, -28, -s, 3, 6, 56 + h, "y", 6);
+      cyl(g, gun, x, h / 2 + 1, -s, 3.41, 3.41, 1.7, "y", 6);
+      cyl(g, theme.glow, x, h / 2 + 1.9, -s, 3.39, 3.39, 0.12, "y", 6);
+      cyl(g, white, x, h / 2 + 3, -s, 1.47, 2.02, 2, "y", 6);
+      cyl(g, steel, x, h / 2 + 6, -s, 0.12, 0.237, 6);
+      cyl(g, red, x, h / 2 + 9, -s, 0.21, 0.21, 0.52);
+    } else if (t.id === "is") {
+      // Leaning ice shards around a dark rock core, snow capped.
+      cyl(g, std3, x, -30, -s, 4.5, 8, 52, "y", 5);
+      for (let k = 0; k < 4; k++) {
+        const hh = h * (1 - k * 0.17) + 6;
+        const shard = cyl(g, k ? theme.structure : iceSheet, x + Math.cos(k * 2.3 + j) * 3.2, hh / 2 - 6, -s + Math.sin(k * 2.3 + j) * 3.2, 0.05, 2.3 - k * 0.3, hh, "y", 5);
+        shard.rotation.z = Math.sin(k * 3.1 + j) * 0.16;
+      }
+      cyl(g, white, x, -3.6, -s, 4.7, 5.2, 1.1, "y", 5);
+      if (j % 5 === 0) cyl(g, theme.glow2, x, h + 2, -s, 0.2, 0.2, 2.5);
+    } else {
+      // Fusion towers: stacked drums, glowing rings and arching conduits.
+      cyl(g, theme.structure, x, -30, -s, 3.6, 5.6, 58, "y", 12);
+      for (let k = 0; k < 3; k++) {
+        cyl(g, gun, x, 1 + k * 4.4, -s, 3.1 - k * 0.5, 3.5 - k * 0.5, 3.6, "y", 12);
+        cyl(g, k % 2 ? theme.glow2 : theme.glow, x, 3 + k * 4.4, -s, 3.3 - k * 0.5, 3.3 - k * 0.5, 0.22, "y", 12);
+      }
+      cyl(g, theme.glow, x, 15 + h / 4, -s, 0.35, 0.35, h / 2 + 3);
+      // Skipped, not hidden: batching ignores visibility. No arches over the hidden
+      // path or around the last ravine, where the space whale needs open sky.
+      const last = t.gaps[t.gaps.length - 1]![0];
+      if (j % 3 === 0 && Math.abs(s - t.secret[0]) > 30 && (s < last - 140 || s > last + 150)) {
+        mesh(g, new T.TorusGeometry(17, 0.55, 8, 40, Math.PI), theme.structure, centerX(t, s), -1, -s);
+        mesh(g, new T.TorusGeometry(16.4, 0.09, 6, 40, Math.PI), theme.glow2, centerX(t, s), -1, -s);
+      }
+    }
+  }
+  // The pillar the second hidden path goes around.
+  if (t.id === "is") {
+    const g = chunk(t.secret[0]);
+    const x = centerX(t, t.secret[0]) + 8 + 9.5;
+    cyl(g, iceSheet, x, 5, -t.secret[0], 0.4, 2.4, 14, "y", 6);
+    cyl(g, theme.structure, x, -20, -t.secret[0], 2.6, 4, 38, "y", 6);
+  }
+}
+const std3 = std(0x1c2f4d, 0.2, 0.85);

@@ -1,0 +1,4 @@
+{
+ "compilerOptions":{"module":"ESNext","target":"ES2022","lib":["ES2022","DOM","DOM.Iterable"],"moduleResolution":"Bundler","strict":true,"allowJs":true,"checkJs":false,"noEmit":true,"skipLibCheck":true,"resolveJsonModule":true,"allowImportingTsExtensions":true,"verbatimModuleSyntax":true,"noUncheckedIndexedAccess":true,"types":["node","vite/client"],"isolatedModules":true},
+ "include":["src","server/rooms.ts"]
+}

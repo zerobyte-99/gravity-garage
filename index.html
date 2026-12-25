@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Gravity Garage · Volt 07</title>
+    <link rel="icon" href="/art/gg.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="sky"></div>
+    <canvas id="view" aria-label="Fordon i 3D"></canvas>
+    <div id="shade"></div>
+    <div class="frame" id="garage">
+      <header>
+        <div class="logo">
+          <svg viewBox="0 0 64 44">
+            <path
+              d="M9 7 15 2H41L34 11H18L10 30L15 34H23L26 27H17L21 18H39L29 42H9L0 33ZM44 2H64L60 11H37ZM42 18H62L52 42H32L36 34H46L49 27H38Z"
+            /></svg
+          ><b>GRAVITY <span>GARAGE</span></b>
+        </div>
+        <div class="spacer"></div>
+        <div id="wallet" title="Samlade kristaller">
+          <i data-icon="gem"></i><span id="total">0</span>
+        </div>
+        <button class="square" id="audio" aria-label="Ljud"></button
+        ><button class="square" id="help" aria-label="Så spelar du">
+          <i data-icon="help"></i>
+        </button>
+      </header>
+      <section id="info">
+        <button id="builds" type="button" aria-label="Mitt bygge: byggplatser och montering">
+          <span class="overline"><i class="stripes"></i> Mitt bygge <i data-icon="pencil"></i></span>
+          <h1 id="buildname">VOLT <i>07</i></h1>
+        </button>
+        <div id="stats"></div>
+        <div id="paint" role="group" aria-label="Välj färg"></div>
+      </section>
+      <div id="choose" hidden></div>
+      <div id="rotate"><i data-icon="rotate"></i>Dra för att rotera</div>
+      <footer>
+        <div id="tools"></div>
+        <div id="launch">
+          <div id="routes">
+            <button id="route" type="button"><i data-icon="flag"></i><span id="routename">Molnpasset</span><i data-icon="down"></i></button>
+            <button id="family" type="button"><i data-icon="players"></i><span>Familjerace</span></button>
+          </div>
+          <button class="primary" id="start" type="button">
+            Provkör <i data-icon="fast"></i>
+          </button>
+        </div>
+      </footer>
+      <button id="lobbychip" type="button" hidden></button>
+    </div>
+    <div class="frame" id="race" hidden>
+      <div id="hud">
+        <button class="square" id="pause" aria-label="Pausa">
+          <i data-icon="pause"></i></button
+        ><span id="clock">0,00</span>
+        <span id="place" hidden></span>
+        <div class="spacer"></div>
+        <div class="gem" title="Kristaller"><i data-icon="gem"></i><span id="count">0</span></div>
+        <button class="square" id="recover" aria-label="Återställ bilen, plus två sekunder">
+          <i data-icon="reset"></i>
+        </button>
+        <button class="square" id="retry" aria-label="Starta om">
+          <i data-icon="retry"></i>
+        </button>
+      </div>
+      <div id="progress"><i></i></div>
+      <div id="message" role="status"></div>
+      <div id="brief"></div>
+      <div id="labels"></div>
+      <div id="velocity">
+        <b id="speed">0</b> <span>km/h</span>
+        <div id="fuel"><i></i></div>
+      </div>
+      <div id="drive">
+        <button class="ctrl" data-key="left" aria-label="Vänster">
+          <i data-icon="left"></i><small>A</small></button
+        ><button class="ctrl" data-key="right" aria-label="Höger">
+          <i data-icon="right"></i><small>D</small>
+        </button>
+        <div class="spacer"></div>
+        <button class="ctrl" data-key="brake">BROMS<small>S</small></button
+        ><button class="ctrl" id="nitro" data-key="boost">
+          <i data-icon="bolt"></i>BOOST
+        </button>
+      </div>
+    </div>
+    <div id="mountlayer" hidden></div>
+    <aside id="panel" role="dialog" aria-labelledby="paneltitle" hidden>
+      <div class="panelhead">
+        <h2 id="paneltitle"></h2>
+        <button class="square" id="panelclose" type="button" aria-label="Stäng"><i data-icon="close"></i></button>
+      </div>
+      <div id="panelbody"></div>
+    </aside>
+    <div id="modal" hidden>
+      <article role="dialog" aria-modal="true" aria-labelledby="heading">
+        <h2 id="heading"></h2>
+        <p id="desc"></p>
+        <div id="detail"></div>
+        <button id="ok" class="primary"></button
+        ><button id="back" class="back"></button>
+      </article>
+    </div>
+    <div id="loading" hidden role="status">Laddar…</div>
+    <div id="toast" hidden role="status"></div>
+    <div hidden id="fatal">
+      <article>
+        <h2 id="fataltitle">3D-grafik saknas</h2>
+        <p id="fataltext">
+          Spelet behöver en webbläsare med WebGL 2, till exempel Chrome,
+          Edge eller Safari. Kontrollera att grafikacceleration är på.
+        </p>
+        <button id="fatalretry" type="button" class="primary">Försök igen</button>
+      </article>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
