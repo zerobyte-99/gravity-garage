@@ -1779,3 +1779,126 @@ body.paneled #lobbychip {
     width: max(72px, 22vw);
   }
 }
+
+/* Car or helicopter. */
+#vehicle {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 3px;
+  margin: 1.2vh 0 0.6vh;
+  padding: 3px;
+  border-radius: 10px;
+  background: #06132bcc;
+  border: 1px solid #ffffff26;
+}
+#vehicle button {
+  min-height: 40px;
+  padding: 4px 14px;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 700;
+}
+#vehicle button[aria-pressed="true"] {
+  background: var(--lime);
+  color: #0b1326;
+}
+/* Twelve colours take two rows of six. */
+#paint {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  row-gap: 0;
+}
+#paint button {
+  height: 34px;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+}
+#paint button.locked i {
+  opacity: 0.38;
+}
+#paint button.locked {
+  position: relative;
+}
+#paint button.locked::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 7px;
+  border-radius: 2px;
+  background: white;
+  box-shadow: 0 -4px 0 -2px white, 0 0 4px #000;
+  pointer-events: none;
+}
+/* Seven choices per part group wrap onto more rows. */
+#choose {
+  max-width: min(720px, 94vw);
+}
+#choose .options {
+  flex-wrap: wrap;
+}
+#choose .options button {
+  flex: 1 1 96px;
+}
+#choose button.locked {
+  opacity: 0.62;
+}
+#choose .delta svg {
+  width: 12px;
+  height: 12px;
+  margin-right: 3px;
+  vertical-align: -1px;
+}
+#race.air #drive #steerpad small,
+#race.air #drive #pedalpad small {
+  display: none;
+}
+@media (max-height: 550px) and (min-aspect-ratio: 11/10) {
+  #vehicle {
+    margin: 0 0 2px;
+  }
+  #vehicle button {
+    min-height: 30px;
+    padding: 2px 10px;
+    font-size: 12px;
+  }
+  #paint button {
+    height: 24px;
+  }
+  #choose {
+    max-width: 94vw;
+    max-height: 62vh;
+    overflow-y: auto;
+  }
+}
+@media (max-aspect-ratio: 11/10) {
+  #vehicle button {
+    min-height: 34px;
+  }
+  #choose {
+    max-height: 50vh;
+    overflow-y: auto;
+  }
+}
+/* The wheel is a stick in the helicopter. */
+#race.air #wheel svg {
+  translate: 0 calc(var(--lift, 0) * -16%);
+}
+/* A sideways phone has no height to spare: the colours stand in a column on the right. */
+@media (max-height: 550px) and (min-aspect-ratio: 11/10) {
+  #paint {
+    position: fixed;
+    right: var(--pad);
+    top: 66px;
+    width: 108px;
+    grid-template-columns: repeat(3, 36px);
+  }
+  #paint button {
+    height: 36px;
+  }
+}
+@media (max-height: 690px) and (max-aspect-ratio: 11/10) {
+  #paint button {
+    height: 28px;
+  }
+}

@@ -107,7 +107,8 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
     openPanel("Så spelar du", [
       note("Byt delar med korten längst ner. Dra bilen för att titta runt. Tryck på Provkör."),
       note("Bilen gasar själv. Styr med pilarna eller A och D. Håll mellanslag för boost. Bromsa med S eller pil ned. På pekskärm styr du med ratten: dra tummen åt sidan, längre ger skarpare sväng. Håll Boost eller Broms till höger. Kameraknappen byter vy (C på tangentbord)."),
-      note("Samla kristaller, undvik lådorna och hoppa över tre raviner. R börjar om, F ställer bilen på banan och Escape pausar."),
+      note("Samla kristaller, undvik lådorna och hoppa över ravinerna. Gröna pilar på vägen ger extra fart. R börjar om, F ställer bilen på banan och Escape pausar."),
+      note("Helikoptern väljer du under byggets namn. Den flyger framåt själv: styr i sidled, höj och sänk med W och S eller dra ratten uppåt och nedåt. Flyg genom ringarna och undvik ballongerna. Broms med Skift."),
       el("div", { class: "row wide" }, [
         button("Lugnare rörelser: " + (reduced ? "på" : "av"), () => {
           ctx.update((p) => (p.reducedMotion = !reduced));
@@ -306,6 +307,7 @@ export async function startApp(canvas: HTMLCanvasElement): Promise<void> {
         track: s?.track.id ?? ctx.trackId,
         s: s?.s ?? 0,
         lateral: s?.lateral ?? 0,
+        height: s?.position.y ?? 0,
         speed: s?.speed ?? 0,
         fuel: s?.fuel ?? 1,
         gems: s?.gems.size ?? 0,

@@ -81,6 +81,8 @@ Inga externa resurser har lagts till utöver npm-paketen i tabellen. Allt övrig
 | public/art/molnpasset.png, public/art/gg.svg | startpaketet | levererade för spelet |
 | public/art/isklyftan.webp | `scripts/make-backgrounds.mjs`, egen procedurmålning | frö 2026 |
 | public/art/nattreaktorn.webp | `scripts/make-backgrounds.mjs`, egen procedurmålning | frö 4711 |
+| public/art/vulkanen.webp, djungeln.webp, rymden.webp | `scripts/make-world-backgrounds.mjs`, egen procedurmålning | frö 1313, 808, 2112 |
+| Helikopter, ringar, ballonger, takprydnader, nya delar | egna procedurmodeller i `src/render/` | ingen extern grafik |
 | public/fonts/*.woff2 | startpaketet (Exo 2, Barlow, Barlow Condensed) | SIL OFL, se public/licenses |
 | src/render/*.ts | egna 3D-modeller, dekaler, väder och effekter i kod | projektets |
 | src/ui/icons.ts | egna SVG-ikoner | projektets |

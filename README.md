@@ -1,7 +1,7 @@
 # Gravity Garage
-**Bygg en raketbil. Hoppa över tre raviner. Ge mobilen till nästa förare.**
+**Bygg en raketbil eller en helikopter. Hoppa över ravinerna. Ge mobilen till nästa förare.**
 
-Ett arkadracingspel i 3D för familjen. Du bygger bilen, provkör, ändrar en sak och ser vad som händer. Tre världar, hemliga vägar, rekord och familjerace för två till fyra enheter på samma nät. Inga konton, inga köp och inga anrop till internet under spel.
+Ett arkadracingspel i 3D för familjen. Du bygger bilen, provkör, ändrar en sak och ser vad som händer. Tolv banor i sex världar, hemliga vägar, rekord och familjerace för två till fyra enheter på samma nät. Inga konton, inga köp och inga anrop till internet under spel.
 
 ![Garaget](reference/garage.jpg)
 
@@ -36,8 +36,10 @@ Bilen gasar själv. Byt delar med korten längst ner, dra bilen för att titta r
 | Paus | Escape | paus |
 
 - **Mitt bygge** (rubriken i garaget) öppnar tre byggplatser och **Montera och dekorera**: raketen sätts lågt eller högt, tillbehör fram eller bak. Tryck på del och sedan på ring eller knapp, eller dra delen till ringen.
-- **Banval** under Provkör: Molnpasset, Isklyftan (snö och is) och Nattreaktorn (regn). Varje värld öppnas när du gått i mål i den föregående. Efter en målgång kan du också köra **Mix** med nya hinderplaceringar, utan rekord.
+- **Banval** under Provkör: nio banor i följd, i Molnen, Isen, Natten, Vulkanen, Djungeln och Rymden. Nästa bana öppnas när du gått i mål på den föregående. Tre stjärnbanor öppnas med kugghjul, uppdrag och guld på de nya banorna. På de nya banorna finns fartplattor och lådor som glider. Efter en målgång kan du också köra **Mix** med nya hinderplaceringar, utan rekord.
 - **Belöningar:** gå i mål, samla kristaller (24 totalt ger reservcellen), klara banans uppdrag för en fälgfärg och hitta det gömda kugghjulet i en sidoväg för en ny dekal.
+- **Att bygga med:** chassin, hjul, motorer, raketer, vingar, tolv färger, dekaler, fälgar, takprydnader och underljus. Låsta val visar hur de öppnas.
+- **Bil eller helikopter:** välj under byggets namn. Helikoptern flyger samma tolv banor genom ringar, förbi ballonger. Den har egna kroppar och rotorer, egna rekord och medaljer. Styr med A/D, höj och sänk med W/S (eller dra ratten uppåt och nedåt), broms med Skift. Flygturer öppnar inte banor, det gör bilen.
 - Frågetecknet visar hjälpen. Där finns lugnare rörelser och rensning av rekord. Ljudet är avstängt tills du slår på det.
 
 Sparningen ligger i webbläsaren och gäller per adress: `localhost` och datorns IP-adress har var sin sparfil.
@@ -48,6 +50,8 @@ Sparningen ligger i webbläsaren och gäller per adress: `localhost` och datorns
 2. Värden väljer bana, trycker **Familjerace**, skriver sitt namn och väljer **Skapa rum**.
 3. Gästerna trycker **Familjerace**, skriver namn och den sexsiffriga rumskoden och väljer **Gå med**.
 4. Gästerna trycker **Redo** (man får bygga om först), värden trycker **Starta**.
+
+Värdens fordon gäller för alla i rummet. Efter en uppdatering av spelet måste öppna sidor laddas om innan de kan gå med.
 
 Bilarna krockar inte med varandra. När första bilen går i mål har övriga 45 sekunder. Tappar någon nätet i högst 10 sekunder fortsätter samma förare.
 
@@ -66,7 +70,7 @@ npm run test:quality
 
 Webbläsarproven behöver Chromium (`npx playwright-core install chromium` eller `CHROME_PATH`). `BASE_URL=http://localhost:3456` provar en redan körande container. `LAN_IP` eller `LAN_URL` anger adressen för LAN-provet. `CHROME_ARGS` väljer grafikflaggor; utan den används programvarurendering. Kör endast en server på 3456 åt gången.
 
-Bakgrunderna för bana 2 och 3 återskapas med `node scripts/make-backgrounds.mjs`.
+Bakgrunderna återskapas med `node scripts/make-backgrounds.mjs` (Isen, Natten) och `node scripts/make-world-backgrounds.mjs` (Vulkanen, Djungeln, Rymden). Banorna efter de tre första skrivs av `node scripts/make-tracks.mjs`.
 
 ## Dokument
 

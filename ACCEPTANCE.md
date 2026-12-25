@@ -58,3 +58,12 @@ Spara bilder från garage, delval, montering, ramp i fart, resultat och lobby. J
 ## Redovisning
 
 Använd en rad per ID med resultat, förväntat och observerat beteende, kommando, miljö och evidensfil. Markera godkänt, underkänt eller ej kört. Ange blockerande avvikelser överst. Bifoga bilder i evidence/ och faktiska loggar utan sessionsbevis. Avsluta med omstart från en ren kopia och en sista spelomgång. Lämna det verifierade bygget igång.
+
+## Tillägg 1.1.0
+
+- E1 En sparfil från 1.0.1 läses utan förluster och nästa nya bana är öppen.
+- E2 Alla banor går att klara med bil (alla grundbyggen och nya delar) och helikopter.
+- E3 Allt låst går att öppna genom att spela.
+- E4 Ringarna kräver både sidstyrning och höjdstyrning.
+- E5 Helikoptern går att flyga med pekskärm och tangentbord i alla tre kameravyer.
+- E6 Värdens fordon gäller i familjeracet; sidor från förra versionen avvisas.

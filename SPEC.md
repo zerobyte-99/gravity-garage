@@ -95,3 +95,13 @@ Två till fyra enheter tävlar i realtid på samma standardbana med sina egna by
 3. Tid och portar kontrolleras av servern. Sortera i mål efter tid inklusive straff, sedan kristaller och delad plats vid exakt lika. Efter första målgång finns 45 s för övriga, högst 180 s totalt. Övriga markeras Ej i mål. Ingen individuell paus eller omstart. Meny erbjuder Fortsätt eller Lämna. Återställning med straff är möjlig.
 4. Tillåt återanslutning i 10 s. Därefter räknas föraren som utgången. Överför värdskap till äldsta anslutna deltagaren. En kvarvarande förare får köra klart. Radera tomt rum efter återanslutningsfristen. Resultat erbjuder retur till lobbyn eller garaget. Inga LAN-resultat blandas med solorekord.
 5. Vid ogiltig kod, fullt rum, pågående lopp eller tappad server visas ett specifikt meddelande och försök igen. Sololäge ska förbli tillgängligt.
+
+## Tillägg 1.1.0
+
+**Banor.** `content/tracks.json` har tolv banor. Nio bildar en kedja (mål på föregående öppnar nästa). Tre stjärnbanor öppnas av 3 kugghjul, 4 uppdrag respektive 4 guld, räknat på banorna efter de tre första. Varje bana har ett eget uppdrag (rena landningar, kristaller utan räcke, lite boost, ingen återställning eller kugghjulet). Fartplattor ger fart och bränsle. Glidande lådor fungerar som vanliga lådor.
+
+**Delar och utseende.** Låsregler står i `content/parts.json` och `content/style.json`.
+
+**Helikopter.** Samma banor och portordning som bilen. Varje port är en rund ring med växlande sida och höjd; en missad ring ger +2 s och återstart före ringen. Manuell återställning flyttar aldrig framåt. Ballonger bromsar. Höjden är begränsad av marken och ett tak. Tider, medaljer och kristaller räknas separat; flygturer öppnar inte banor, kugghjul eller uppdrag men öppnar helikopterns delar.
+
+**Familjerace.** Värdens fordon gäller för alla i rummet.

@@ -1,6 +1,6 @@
 /** The three accessories. Built around their own centre, at most 0.85 x 0.38 x 0.56 m (nose -X). */
 import * as T from "three";
-import { amber, box, cyl, dark, glowMaterial, group, gun, ice, lime, loft, plain, red, rod, steel, white, std } from "./kit.ts";
+import { amber, box, cyl, dark, group, gun, ice, lime, loft, plain, red, rod, steel, white, std } from "./kit.ts";
 
 const cellBlue = std(0x1d6fd6, 0.3, 0.3);
 export function extraModel(p: T.Object3D, id: string, front: boolean): void {
@@ -67,5 +67,7 @@ export function underglow(p: T.Object3D, color: string): void {
   const light = plain(Number.parseInt(color.slice(1), 16));
   for (const s of [-1, 1]) box(p, light, 0, 0.02, s * 0.93, 3.4, 0.02, 0.1);
   for (const x of [-1.9, 1.9]) box(p, light, x, 0.02, 0, 0.1, 0.02, 1.5);
-  box(p, glowMaterial(color), 0, 0.005, 0, 4.4, 0.01, 2.3);
+  // A soft pool of light on the ground, seen through.
+  const pool = new T.MeshBasicMaterial({ color, transparent: true, opacity: 0.22, depthWrite: false, blending: T.AdditiveBlending });
+  box(p, pool, 0, 0.005, 0, 4.4, 0.01, 2.3);
 }

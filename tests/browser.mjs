@@ -1,4 +1,6 @@
 /** Shared browser helpers for the UI and end-to-end tests. */
+import { ringsOf } from "../src/game/air.ts";
+import { TRACKS as TYPED } from "../src/game/content.ts";
 import { chromium, webkit } from "playwright-core";
 import { readFile } from "node:fs/promises";
 import { once } from "node:events";
@@ -43,7 +45,8 @@ export async function open(browser, url, width, height, { profile = null, errors
 }
 
 export async function ready(page) {
-  await page.waitForFunction(() => window.gg && [...document.querySelectorAll(".part img")].length === 5 && [...document.querySelectorAll(".part img")].every((i) => i.naturalWidth > 0));
+  // Every shown part card has its picture: five for the car, three for the helicopter.
+  await page.waitForFunction(() => window.gg && [...document.querySelectorAll(".part:not([hidden]) img")].length >= 3 && [...document.querySelectorAll(".part:not([hidden]) img")].every((i) => i.naturalWidth > 0));
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -147,5 +150,34 @@ export function autopilot(page, track, { boost = false, lane = null } = {}) {
     },
     { track, boost, lane },
   );
+}
+/** Flies through the real keyboard: towards the next ring, or along the line between rings. */
+export function airpilot(page, track) {
+  const rings = ringsOf(TYPED.find((t) => t.id === track.id));
+  return page.evaluate((rings) => {
+    clearInterval(window.__auto);
+    const down = new Set();
+    const key = (code, on) => {
+      if (on === down.has(code)) return;
+      on ? down.add(code) : down.delete(code);
+      dispatchEvent(new KeyboardEvent(on ? "keydown" : "keyup", { code, bubbles: true }));
+    };
+    window.__auto = setInterval(() => {
+      const t = window.gg.telemetry();
+      if (t.run !== "running") {
+        for (const code of [...down]) key(code, false);
+        return;
+      }
+      const next = rings[t.nextGate] ?? rings.at(-1);
+      const prev = rings[t.nextGate - 1] ?? { s: 0, x: 0, y: 4 };
+      const u = next.s - t.s < 45 ? 1 : Math.max(0, Math.min(1, (t.s + 20 - prev.s) / (next.s - prev.s)));
+      const x = prev.x + (next.x - prev.x) * u;
+      const y = prev.y + (next.y - prev.y) * u;
+      key("KeyD", x - t.lateral > 0.5);
+      key("KeyA", t.lateral - x > 0.5);
+      key("KeyW", y - t.height > 0.4);
+      key("KeyS", t.height - y > 0.4);
+    }, 16);
+  }, rings);
 }
 export const stopAutopilot = (page) => page.evaluate(() => clearInterval(window.__auto));

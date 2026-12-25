@@ -5,7 +5,7 @@ import type { Build } from "../game/rules.ts";
 import { centerX, roadHeight, slopeX } from "../game/track.ts";
 import { buildCar, MOUNTS, type CarModel } from "./car.ts";
 import { HELI_RIDE } from "./heli.ts";
-import { buildCourse, THEMES, type Course } from "./course.ts";
+import { buildCourse, type Course } from "./course.ts";
 import { buildEffects } from "./effects.ts";
 import { lights, shade } from "./kit.ts";
 import { buildPlatform } from "./platform.ts";
@@ -153,7 +153,7 @@ export function createStage(canvas: HTMLCanvasElement) {
     air = build.vehicle === "heli";
     course = buildCourse(t, air);
     scene.add(course.root);
-    const theme = THEMES[t.id]!;
+    const theme = course.theme;
     weather = buildWeather(scene, t, Math.min(innerWidth, innerHeight) < 600);
     if (t.world === "natt") whale = buildWhale(scene, t);
     scene.fog = new T.Fog(theme.fog, theme.fogNear, theme.fogFar);

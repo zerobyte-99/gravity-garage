@@ -52,7 +52,24 @@ function shoot(key: string, width: number, height: number, from: [number, number
 }
 
 export function partPreview(groupName: Group, id: string, paint: number): string {
-  if (groupName === "heliBody" || groupName === "heliRotor") {
+  if (groupName === "heliRotor") {
+    // Only the blades, so that the rotor card does not look like the body card.
+    return shoot(`rotor-${id}`, 266, 152, [-4, 5, 6], (p) => {
+      const car = buildCar({ ...defaultBuild(), vehicle: "heli", heliRotor: id, paint });
+      const rotors = car.rotors!.filter((r) => r.axis === "y");
+      car.root.updateMatrixWorld(true);
+      for (const r of rotors) {
+        r.part.rotation.y = 0.6;
+        p.add(r.part);
+      }
+      return () => {
+        for (const r of rotors) r.part.removeFromParent();
+        discard(p);
+        car.dispose();
+      };
+    });
+  }
+  if (groupName === "heliBody") {
     const look: Build = { ...defaultBuild(), vehicle: "heli", paint, [groupName]: id };
     return carPreview(look);
   }
