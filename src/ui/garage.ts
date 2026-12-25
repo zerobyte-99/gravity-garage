@@ -4,14 +4,14 @@ import { newSeed } from "../game/mix.ts";
 import {
   EXTRA_HINTS, GROUPS, OPTIONS, PAINTS, PAINT_NAMES, 
   boostSeconds, defaultBuild, formatTime, massOf, meters, partsOf, unlocks, type Build, type ExtraId, type Group,
- lockText, missionText, isOpen, unlockHint,
+ lockText, missionText, isOpen, unlockHint, groupsOf, heliPartsOf, recordKey, type Vehicle,
 } from "../game/rules.ts";
 import { carPreview, extraPreview, partPreview } from "../render/previews.ts";
 import { closePanel, dialog, note, openPanel, panelTitle, trackName, type Context } from "./context.ts";
 import { $, all, button, el, image } from "./dom.ts";
 import { icon } from "./icons.ts";
 
-const GROUP_NAMES: Record<Group, string> = { chassis: "Chassi", wheels: "Hjul", engine: "Motor", booster: "Raket", wing: "Vinge" };
+const GROUP_NAMES: Record<Group, string> = { chassis: "Chassi", wheels: "Hjul", engine: "Motor", booster: "Raket", wing: "Vinge", heliBody: "Kropp", heliRotor: "Rotor" };
 const HINTS: Record<string, string> = {
   sprint: "Lätt och snabb", titan: "Tål en smäll till", pil: "Smal och kvick", terrain: "Bra överallt",
   monster: "Bäst på snö", slick: "Rullar lättast", v6: "Jämn kraft", v8: "Högst toppfart", ev: "Snabbast start",
@@ -19,6 +19,8 @@ const HINTS: Record<string, string> = {
   maxi: "Mer marktryck", none: "Sparar vikt", haj: "Vass och lätt", pansar: "Tung stridsvagn", spik: "Isens mästare",
   turbin: "Snabb och greppig", w12: "Monsterfart", fusion: "Lätt och stark", quad: "Fyra lågor", plasma: "Lång och jämn",
   dubbel: "Max marktryck", fenor: "Strömlinjad",
+  kolibri: "Kvick och lätt", humla: "Smidig men lugn", drake: "Snabbast", ufo: "Smidigast", duo: "Klassisk",
+  kvartett: "Stiger snabbt", tandem: "Stiger snabbast", ring: "Fartrotor",
 };
 const number = (n: number, decimals = 1) => n.toFixed(decimals).replace(".", ",");
 
@@ -70,7 +72,9 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
         );
       }
     }
+    const air = build.vehicle === "heli";
     all("#stats .stat").forEach((s, i) => {
+      if (i === 1) s.querySelector("div")!.childNodes[1]!.textContent = air ? "Styrning" : "Grepp";
       s.querySelector("b")!.textContent = values[i] + "/10";
       s.querySelector<HTMLElement>(".track i")!.style.width = values[i]! * 10 + "%";
     });
@@ -85,8 +89,11 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
       b.classList.toggle("locked", locked);
       b.setAttribute("aria-label", PAINT_NAMES[i]! + (locked ? " (låst)" : ""));
     });
+    all("#vehicle button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.vehicle === build.vehicle)));
     all(".part").forEach((card, i) => {
-      const group = GROUPS[i]!;
+      const group = groupsOf(build)[i];
+      (card as HTMLButtonElement).hidden = !group;
+      if (!group) return;
       const id = build[group];
       const off = group === "wing" && id === "none";
       const img = card.querySelector("img")!;
@@ -99,7 +106,7 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
     });
     $("#total").textContent = String(ctx.profile.total);
     $("#routename").textContent = trackName(ctx.trackId) + (ctx.mixSeed ? " · Mix " + ctx.mixSeed : "");
-    $("#start").firstChild!.textContent = "Provkör ";
+    $("#start").firstChild!.textContent = air ? "Flyg " : "Provkör ";
     if (choosing !== null) showChooser(choosing);
   }
 
@@ -110,7 +117,11 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
     return track.weather === "snow" ? w.snow : track.weather === "rain" ? w.grip * 0.83 : w.grip;
   };
   const surface = () => ({ clear: "torr väg", snow: "snö", rain: "våt väg" })[trackById(ctx.trackId).weather];
-  const facts = (b: Build) =>
+  const heliFacts = (b: Build) => {
+    const h = heliPartsOf(b);
+    return `${massOf(b)} kg · fart ${Math.round((29 + h.body.speed + h.rotor.speed) * 3.6)} km/h · stiger ${h.rotor.climb} m/s · boost ${number(boostSeconds(b))} s`;
+  };
+  const facts = (b: Build) => b.vehicle === "heli" ? heliFacts(b) :
     `${massOf(b)} kg · motor ${kmh(b)} km/h · boost ${number(boostSeconds(b))} s · grepp ${number(gripOn(b), 2)} på ${surface()}`;
 
   function showChooser(i: number | null): void {
@@ -122,8 +133,8 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
       b.setAttribute("aria-expanded", String(i === j));
     });
     if (i === null) return;
-    const group = GROUPS[i]!;
     const build = ctx.activeBuild();
+    const group = groupsOf(build)[i]!;
     const options = el("div", { class: "options" });
     for (const part of OPTIONS[group]) {
       const next = { ...build, [group]: part.id };
@@ -297,7 +308,9 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
     const build = ctx.activeBuild();
     const extras = unlockedExtras();
     const where = picked ? targetsFor(picked) : [];
+    const car = build.vehicle === "car";
     openPanel("Montera", [
+      ...(car ? [
       el("p", { class: "facts", text: `Vikt ${massOf(build)} kg · raket ${TARGET_NAMES[build.mount]!.toLowerCase()} · ${build.extra ? partsOf(build).extra!.name + " " + TARGET_NAMES[build.extra.end]!.toLowerCase() : "tomt fäste"}` }),
       el("p", { class: "status", text: picked ? "Tryck på en ring på bilen eller en knapp här" : "Välj en del" }),
       el("div", { class: "items" }, [
@@ -313,8 +326,9 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
         }, { icon: "close" }),
         button("Ångra", undoLast, { icon: "undo" }),
       ]),
+      ] : [el("p", { class: "status", text: "Helikoptern har dekal, takprydnad och underljus." })]),
       ...looks("Dekal", STYLE.decals, "decal"),
-      ...looks("Fälgfärg", STYLE.rims, "rim"),
+      ...(car ? looks("Fälgfärg", STYLE.rims, "rim") : []),
       ...looks("Takprydnad", STYLE.toppers, "topper"),
       ...looks("Underljus", STYLE.glows, "glow"),
     ], () => {
@@ -368,7 +382,7 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
     if (!mounting) return;
     const rings = all("#mountlayer .ring").map((ring) => {
       const target = ring.dataset.target as "low" | "high" | "front" | "rear";
-      const at = ctx.stage.mountPoint(target);
+      const at = ctx.activeBuild().vehicle === "car" ? ctx.stage.mountPoint(target) : null;
       ring.hidden = !at;
       return { ring, target, x: at?.x ?? 0, y: at?.y ?? 0, shown: !!at };
     });
@@ -415,9 +429,10 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
     const open = unlocks(ctx.profile).tracks;
     const cards = TRACKS.map((t, i) => {
       const unlocked = open.includes(t.id);
-      const best = ctx.profile.best[t.id]?.[0];
+      const air = ctx.activeBuild().vehicle === "heli";
+      const best = ctx.profile.best[recordKey(t.id, ctx.activeBuild().vehicle)]?.[0];
       const chosen = ctx.trackId === t.id;
-      const times = t.medalSeconds;
+      const times = air ? t.heliSeconds : t.medalSeconds;
       const b = el("button", { class: "course" + (chosen ? " sel" : ""), pressed: chosen, disabled: !unlocked, data: { track: t.id } }, [
         el("span", { class: "art" }),
         el("b", { text: t.name }),
@@ -426,8 +441,8 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
           ? el("small", { text: best ? "Rekord " + formatTime(best.timeMs) : "Inget rekord än" })
           : el("small", { class: "lock", html: icon("lock") }, [el("span", { text: lockText(ctx.profile, t) })]),
         el("small", { text: `Guld ${times[0]} s · silver ${times[1]} s · brons ${times[2]} s` }),
-        el("small", { text: (ctx.profile.missions.includes(t.mission) ? "✓ " : "Uppdrag: ") + missionText(t) }),
-        el("small", { text: ctx.profile.secrets.includes(t.id) ? "✓ Kugghjulet hittat" : "Ett gömt kugghjul väntar" }),
+        el("small", { text: air ? "Flyg genom alla ringar" : (ctx.profile.missions.includes(t.mission) ? "✓ " : "Uppdrag: ") + missionText(t) }),
+        air ? null : el("small", { text: ctx.profile.secrets.includes(t.id) ? "✓ Kugghjulet hittat" : "Ett gömt kugghjul väntar" }),
       ]);
       b.querySelector<HTMLElement>(".art")!.style.backgroundImage = `url(${worldOf(t).art})`;
       b.addEventListener("click", () => {
@@ -488,6 +503,13 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
     } });
     $("#tools").append(e);
   });
+  all("#vehicle button").forEach((b) =>
+    b.addEventListener("click", () => {
+      showChooser(null);
+      const vehicle = b.dataset.vehicle as Vehicle;
+      if (ctx.activeBuild().vehicle !== vehicle) change({ vehicle }, "mount");
+    }),
+  );
   $("#builds").addEventListener("click", () => openBuilds());
   $("#route").addEventListener("click", () => openTracks());
   $("#family").addEventListener("click", () => hooks.family());

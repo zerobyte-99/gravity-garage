@@ -15,7 +15,7 @@ test("sparfilen från 1.0.1 läses utan att något går förlorat", () => {
   const raw = JSON.parse(readFileSync(new URL("./fixtures/profile-1.0.1.json", import.meta.url), "utf8"));
   const p = old();
   assert.deepEqual([p.total, p.finished, p.secrets, p.missions, p.active], [raw.total, raw.finished, raw.secrets, raw.missions, raw.active]);
-  for (const i of [0, 1, 2]) assert.deepEqual(p.slots[i], { ...raw.slots[i], topper: "none", glow: "none" });
+  for (const i of [0, 1, 2]) assert.deepEqual(p.slots[i], { ...raw.slots[i], topper: "none", glow: "none", vehicle: "car", heliBody: "kolibri", heliRotor: "duo" });
   for (const id of ["moln", "is", "natt"]) assert.deepEqual(p.best[id].map((r) => r.timeMs), raw.best[id].map((r) => r.timeMs));
 });
 
@@ -34,6 +34,11 @@ test("allt låst går att öppna genom att spela igenom alla banor", () => {
       awardRun(p, { runId: "u" + ++run, trackId: t.id, build: defaultBuild(), timeMs: t.medalSeconds[0] * 1000, penaltyMs: 0, gems: t.gems.length, clean: t.gaps.length, secret: true, railTouched: false, boostUsed: 0, endedAt: run });
     }
   assert.equal(unlocks(p).tracks.length, TRACKS.length, "alla banor");
+  const before = [p.finished.length, p.secrets.length, p.missions.length];
+  for (const t of TRACKS)
+    awardRun(p, { runId: "h-" + t.id, trackId: t.id, build: { ...defaultBuild(), vehicle: "heli" }, timeMs: t.heliSeconds[0] * 1000, penaltyMs: 0, gems: 5, clean: 0, secret: true, railTouched: false, boostUsed: 0, endedAt: ++run });
+  assert.deepEqual([p.finished.length, p.secrets.length, p.missions.length], before, "flygning ändrar inte bilens framsteg");
+  assert.equal(p.best["heli:moln"].length, 1);
   for (const x of added) assert.ok(isOpen(p, x.unlock), `${x.name}: ${x.unlock && unlockHint(x.unlock)}`);
   assert.equal(p.missions.length, TRACKS.length);
 });
@@ -87,4 +92,19 @@ for (const patch of mixes)
 
 test("delarnas listor har unika id", () => {
   for (const list of [...Object.values(PARTS).filter(Array.isArray), ...Object.values(STYLE)]) assert.equal(new Set(list.map((x) => x.id)).size, list.length);
+});
+
+test("kristalluppdragen går att klara utan att nudda räcket", () => {
+  for (const t of TRACKS.filter((x) => x.goal.kind === "gems")) {
+    // A collector: always heads for the next crystal that no crate is in the way of.
+    const lane = (s) => {
+      const gem = t.gems.find(([at], i) => !s.gems.has(i) && at > s.s + 1);
+      const crate = t.crates.find(([at], i) => !s.crates.has(i) && at > s.s - 3 && at < s.s + 30);
+      if (crate && (!gem || crate[0] < gem[0] + 6) && Math.abs((gem?.[1] ?? 0) * 0.6 - crate[1]) < 3.4) return crate[1] > 0 ? crate[1] - 4.5 : crate[1] + 4.5;
+      return gem ? gem[1] * 0.6 : 0;
+    };
+    const sim = new RunSim(t, defaultBuild());
+    drive(sim, { lane });
+    assert.ok(sim.finished && !sim.railTouched && sim.gems.size >= t.goal.n, `${t.id}: ${sim.gems.size} av ${t.goal.n}, räcke ${sim.railTouched}, klar ${sim.finished}`);
+  }
 });

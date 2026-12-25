@@ -10,8 +10,10 @@ export interface Engine { m: number[]; unlock?: Unlock; id: string; name: string
 export interface Booster { m: number[]; unlock?: Unlock; id: string; name: string; kg: number; newtons: number; seconds: number; nozzles: number }
 export interface Wing { m: number[]; unlock?: Unlock; id: string; name: string; kg: number; downforce: number }
 /** What it takes to open a locked part or look. Counted deeds only include the newer tracks. */
-export interface Unlock { finish?: string; gear?: string; mission?: string; gears?: number; missions?: number; golds?: number }
+export interface Unlock { finish?: string; gear?: string; mission?: string; gears?: number; missions?: number; golds?: number; flights?: number }
 export interface Look { id: string; name: string; unlock?: Unlock }
+export interface HeliBody { id: string; name: string; kg: number; speed: number; handling: number; m: number[]; unlock?: Unlock }
+export interface HeliRotor { id: string; name: string; kg: number; speed: number; climb: number; m: number[]; unlock?: Unlock }
 export interface Extra { id: string; name: string; kg: number; unlock: string }
 export type Weather = "clear" | "snow" | "rain";
 /** Each track has its own mission id; `goal` says what it takes. */
@@ -21,7 +23,7 @@ export type Point = [number, number];
 export interface Track {
   id: string; name: string; length: number; gaps: Point[]; gates: number[];
   crates: Point[]; gems: Point[]; secret: Point; sky: string; weather: Weather;
-  curve: number[]; medalSeconds: number[]; mission: string; world: string; goal: Goal; ice?: Point[];
+  curve: number[]; medalSeconds: number[]; mission: string; world: string; heliSeconds: number[]; goal: Goal; ice?: Point[];
   /** Speed pads [s, x] and sliding crates [s, sideways reach, seconds per round]. */
   pads?: Point[]; movers?: [number, number, number][];
   /** Bonus tracks open by deeds on the newer tracks instead of by the chain. */
@@ -29,7 +31,7 @@ export interface Track {
 }
 
 export const PARTS = partsJson as {
-  chassis: Chassis[]; wheels: Wheel[]; engines: Engine[]; boosters: Booster[]; wings: Wing[]; extras: Extra[];
+  chassis: Chassis[]; wheels: Wheel[]; engines: Engine[]; boosters: Booster[]; wings: Wing[]; extras: Extra[]; heliBodies: HeliBody[]; heliRotors: HeliRotor[];
 };
 export const STYLE = styleJson as { paints: Look[]; decals: Look[]; rims: Look[]; toppers: Look[]; glows: Look[] };
 export const TRACKS = tracksJson as unknown as Track[];

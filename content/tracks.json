@@ -160,7 +160,12 @@
     "goal": {
       "kind": "clean",
       "n": 3
-    }
+    },
+    "heliSeconds": [
+      19,
+      23,
+      34
+    ]
   },
   {
     "id": "is",
@@ -333,6 +338,11 @@
         388,
         458
       ]
+    ],
+    "heliSeconds": [
+      22,
+      27,
+      39
     ]
   },
   {
@@ -496,7 +506,12 @@
     "goal": {
       "kind": "boost",
       "n": 2
-    }
+    },
+    "heliSeconds": [
+      25,
+      30,
+      43
+    ]
   },
   {
     "id": "lava",
@@ -716,7 +731,12 @@
     "goal": {
       "kind": "noreset",
       "n": 0
-    }
+    },
+    "heliSeconds": [
+      28,
+      34,
+      48
+    ]
   },
   {
     "id": "magma",
@@ -951,7 +971,12 @@
     "goal": {
       "kind": "clean",
       "n": 4
-    }
+    },
+    "heliSeconds": [
+      31,
+      37,
+      53
+    ]
   },
   {
     "id": "tempel",
@@ -1210,7 +1235,12 @@
     "goal": {
       "kind": "gems",
       "n": 16
-    }
+    },
+    "heliSeconds": [
+      32,
+      38,
+      55
+    ]
   },
   {
     "id": "lian",
@@ -1484,7 +1514,12 @@
     "goal": {
       "kind": "secret",
       "n": 1
-    }
+    },
+    "heliSeconds": [
+      34,
+      41,
+      59
+    ]
   },
   {
     "id": "mane",
@@ -1758,7 +1793,12 @@
     "goal": {
       "kind": "boost",
       "n": 2.5
-    }
+    },
+    "heliSeconds": [
+      36,
+      43,
+      62
+    ]
   },
   {
     "id": "komet",
@@ -2067,7 +2107,12 @@
     "goal": {
       "kind": "clean",
       "n": 5
-    }
+    },
+    "heliSeconds": [
+      39,
+      47,
+      67
+    ]
   },
   {
     "id": "glodkarna",
@@ -2341,7 +2386,12 @@
     "unlock": {
       "kind": "gears",
       "n": 3
-    }
+    },
+    "heliSeconds": [
+      37,
+      44,
+      63
+    ]
   },
   {
     "id": "vral",
@@ -2668,7 +2718,12 @@
     "unlock": {
       "kind": "missions",
       "n": 4
-    }
+    },
+    "heliSeconds": [
+      40,
+      48,
+      69
+    ]
   },
   {
     "id": "galax",
@@ -3022,6 +3077,11 @@
     "unlock": {
       "kind": "golds",
       "n": 4
-    }
+    },
+    "heliSeconds": [
+      45,
+      54,
+      77
+    ]
   }
 ]

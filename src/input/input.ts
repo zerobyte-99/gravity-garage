@@ -1,8 +1,12 @@
 /** One command state fed by every pointer and key. Brake wins; opposite directions cancel. */
-export type Command = "left" | "right" | "brake" | "boost";
+export type Command = "left" | "right" | "brake" | "boost" | "up" | "down";
 const KEYS: Record<string, Command> = {
   ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowDown: "brake", KeyS: "brake",
   ArrowUp: "boost", KeyW: "boost", Space: "boost",
+};
+/** In the helicopter up and down change height, so braking moves to Shift or B. */
+const AIR_KEYS: Record<string, Command> = {
+  ...KEYS, ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ShiftLeft: "brake", ShiftRight: "brake", KeyB: "brake",
 };
 
 /** Steering -1..1 from the thumb's sideways offset: a small dead zone, full lock at 80 % of the radius. */
@@ -15,6 +19,9 @@ export function wheelSteer(offset: number, radius: number): number {
 export function createInput(buttons: HTMLElement[], enabled: () => boolean, wheel?: HTMLElement) {
   const sources = new Map<Command, Set<string>>();
   const has = (c: Command) => (sources.get(c)?.size ?? 0) > 0;
+  let air = false;
+  let lift = 0;
+  const keys = () => (air ? AIR_KEYS : KEYS);
   const paint = () => buttons.forEach((b) => b.classList.toggle("on", has(b.dataset.key as Command)));
   const set = (c: Command, source: string, down: boolean) => {
     let s = sources.get(c);
@@ -69,6 +76,8 @@ export function createInput(buttons: HTMLElement[], enabled: () => boolean, whee
   };
   const straighten = () => {
     turning = null;
+    lift = 0;
+    wheel?.style.setProperty("--lift", "0");
     setTurn(0);
   };
   if (wheel) {
@@ -76,6 +85,9 @@ export function createInput(buttons: HTMLElement[], enabled: () => boolean, whee
     const steer = (e: PointerEvent) => {
       const r = wheel.getBoundingClientRect();
       // offsetWidth, not the rotated outline, so that the sensitivity is the same at every angle.
+      // In the helicopter the wheel is a stick: up and down changes height.
+      lift = air ? -wheelSteer(e.clientY - (r.top + r.height / 2), wheel.offsetWidth / 2) || 0 : 0;
+      wheel.style.setProperty("--lift", lift.toFixed(3));
       setTurn(wheelSteer(e.clientX - (r.left + r.width / 2), wheel.offsetWidth / 2));
     };
     pad.addEventListener("pointerdown", (e) => {
@@ -95,16 +107,20 @@ export function createInput(buttons: HTMLElement[], enabled: () => boolean, whee
     pad.addEventListener("contextmenu", (e) => e.preventDefault());
   }
   window.addEventListener("keyup", (e) => {
-    const c = KEYS[e.code];
+    const c = keys()[e.code];
     if (c) set(c, e.code, false);
   });
   return {
     keydown(e: KeyboardEvent): boolean {
-      const c = KEYS[e.code];
+      const c = keys()[e.code];
       if (!c || !enabled()) return false;
       e.preventDefault();
       set(c, e.code, true);
       return true;
+    },
+    /** Switches the meaning of up, down and the wheel for the helicopter. */
+    setAir(on: boolean) {
+      air = on;
     },
     clear() {
       straighten();
@@ -114,7 +130,12 @@ export function createInput(buttons: HTMLElement[], enabled: () => boolean, whee
     },
     read() {
       const brake = has("brake");
-      return { steer: turning !== null ? turn : Number(has("right")) - Number(has("left")), brake, boost: has("boost") && !brake };
+      return {
+        steer: turning !== null ? turn : Number(has("right")) - Number(has("left")),
+        lift: !air ? 0 : turning !== null && lift ? lift : Number(has("up")) - Number(has("down")),
+        brake,
+        boost: has("boost") && !brake,
+      };
     },
   };
 }

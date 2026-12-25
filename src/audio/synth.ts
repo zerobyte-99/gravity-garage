@@ -122,7 +122,7 @@ export function createSynth() {
       }
     },
     /** Looping driving sounds; call with null to silence them (menu, pause, background). */
-    drive(state: null | { speed: number; boost: boolean; slip: number; electric: boolean; weather: Weather; grounded: boolean }) {
+    drive(state: null | { speed: number; boost: boolean; slip: number; electric: boolean; weather: Weather; grounded: boolean; air?: boolean }) {
       if (!enabled || !ctx) return;
       if (!state) return stopLoops();
       if (!engine) {
@@ -142,6 +142,18 @@ export function createSynth() {
       }
       const rpm = Math.min(1, state.speed / 40);
       const t = now();
+      // The helicopter beats: a low hum chopped by its blades.
+      if (state.air) {
+        const chop = Math.floor(t * 13) % 2;
+        engine.osc.frequency.setTargetAtTime(62 + rpm * 24, t, 0.05);
+        engine.over.frequency.setTargetAtTime(124 + rpm * 48, t, 0.05);
+        engine.overGain.gain.setTargetAtTime(0.35, t, 0.05);
+        engine.gain.gain.setTargetAtTime(chop ? 0.17 : 0.05, t, 0.012);
+        skid!.gain.gain.setTargetAtTime(0, t, 0.05);
+        jet!.gain.gain.setTargetAtTime(state.boost ? 0.3 : chop ? 0.07 : 0.01, t, 0.02);
+        ambience!.gain.gain.setTargetAtTime(state.weather === "rain" ? 0.05 : 0.03 + rpm * 0.05, t, 0.3);
+        return;
+      }
       engine.osc.frequency.setTargetAtTime(50 + rpm * 95, t, 0.05);
       engine.over.frequency.setTargetAtTime((50 + rpm * 95) * (state.electric ? 4.02 : 2), t, 0.05);
       engine.overGain.gain.setTargetAtTime(state.electric ? 0.6 : 0.15, t, 0.05);

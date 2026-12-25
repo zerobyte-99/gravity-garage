@@ -3,6 +3,7 @@ import * as T from "three";
 import { onIce, type Track } from "../game/content.ts";
 import { RAMP_LENGTH, centerX, cratesAt, edgeAt, gapAt, gearPosition, roadHeight, secretSide, segments, slopeX } from "../game/track.ts";
 import { textDecal } from "./decals.ts";
+import { airBalloons, airGems, ringRadius, ringsOf } from "../game/air.ts";
 import { crateModel, gearModel, gemModel } from "./pickups.ts";
 import { amber, batch, box, cyl, dark, group, gun, ice, lime, mesh, plain, red, shade, std, steel, texture, white, discard } from "./kit.ts";
 
@@ -56,6 +57,8 @@ export interface Course {
   setGem(index: number, visible: boolean): void;
   setCrate(index: number, visible: boolean): void;
   setGear(visible: boolean): void;
+  /** Lights the ring to fly through next (flight courses only). */
+  setRing(next: number): void;
   /** Moves the sliding crates to where they are at this race time. */
   setClock(seconds: number): void;
   reset(): void;
@@ -69,7 +72,7 @@ const iceSheet = std(0x9fe8ff, 0.55, 0.08);
 // Softer on the road, so the sheen reads as ice and not as a lamp.
 const icePatch = std(0x6fb0d8, 0.1, 0.7);
 
-export function buildCourse(t: Track): Course {
+export function buildCourse(t: Track, air = false): Course {
   const theme = THEMES[t.world] ?? THEMES.moln!;
   const root = new T.Group();
   const chunks = new Map<number, T.Group>();
@@ -142,6 +145,7 @@ export function buildCourse(t: Track): Course {
       const y = roadHeight(t, s) ?? 0;
       for (const i of [-1, 1]) cyl(chunk(s), theme.structure, centerX(t, s) + i * 7, y - 20, -s, 0.7, 1.5, 39, "y", 6);
     }
+    if (air) continue;
     for (let j = 0; j < 3; j++) {
       const f = frame(b + 3 + j * 4);
       const m = mesh(f, new T.PlaneGeometry(17, 3.6), fieldMaterial, 0, 0.07 + j * 0.002, 0);
@@ -158,7 +162,7 @@ export function buildCourse(t: Track): Course {
   }
 
   // Checkpoint portals and the finish.
-  t.gates.forEach((s, n) => {
+  (air ? [] : t.gates).forEach((s, n) => {
     const g = frame(s, 0);
     const finish = n === t.gates.length - 1;
     const wide = Math.max(10.05, edgeAt(t, s, secretSide(t)) + 0.6);
@@ -182,7 +186,7 @@ export function buildCourse(t: Track): Course {
 
   // Signs with arrows before every ramp.
   const arrow = textDecal("▲ ▲ ▲", "#d2ff32", 1024, 256);
-  for (const [a] of t.gaps) {
+  for (const [a] of air ? [] : t.gaps) {
     const g = frame(a - RAMP_LENGTH - 14, 0);
     for (const i of [-1, 1]) {
       box(g, gun, i * 11.6, 1.6, 0, 0.25, 3.2, 0.25);
@@ -191,12 +195,13 @@ export function buildCourse(t: Track): Course {
     }
   }
 
-  scenery(t, theme, chunk);
+  scenery(t, theme, chunk, air);
 
-  // Hidden path: a light screen hides the cog wheel; a small signal marks the way in.
   const side = secretSide(t);
-  const screen = frame(t.secret[0] + 1, 0);
   const screenMaterial = new T.MeshBasicMaterial({ color: 0x7c5cff, transparent: true, opacity: 0.6, depthWrite: false, side: T.DoubleSide });
+  if (!air) {
+  // Hidden path: a light screen hides the cog wheel; a small signal marks the way in.
+  const screen = frame(t.secret[0] + 1, 0);
   const panel = mesh(screen, new T.PlaneGeometry(9, 3.4), screenMaterial, side * 10.7, 1.9, 0);
   panel.rotation.y = Math.PI / 2;
   panel.userData.field = true;
@@ -205,14 +210,28 @@ export function buildCourse(t: Track): Course {
   box(signal, amber, side * 9.2, 0.05, 0, 0.5, 0.04, 4);
   box(signal, amber, side * 10.1, 1.5, 3, 0.35, 0.35, 0.35, 0.1);
 
+  }
+
   // Speed pads: three lime arrows flat on the road.
-  for (const [s, x] of t.pads ?? []) {
+  for (const [s, x] of air ? [] : (t.pads ?? [])) {
     const f = frame(s);
     f.translateX(x);
     box(f, gun, 0, 0.02, 0, 4.2, 0.03, 4.6);
     for (let j = 0; j < 3; j++) for (const i of [-1, 1]) box(f, lime, i * 0.72, 0.045, 1.3 - j * 1.3, 1.7, 0.03, 0.42).rotation.y = -i * 0.6;
   }
 
+  // In the air the checkpoints are rings; the next one lights up.
+  const rings = (air ? ringsOf(t) : []).map((spot, i, all) => {
+    const g = group(chunk(spot.s), centerX(t, spot.s) + spot.x, spot.y, -spot.s);
+    g.rotation.y = -Math.atan(slopeX(t, spot.s));
+    const last = i === all.length - 1;
+    const radius = last ? 3.6 : ringRadius(t) + 0.35;
+    const hoop = mesh(g, new T.TorusGeometry(radius, 0.24, 8, 36), i ? theme.glow2 : lime, 0, 0, 0);
+    mesh(g, new T.TorusGeometry(radius + 0.34, 0.09, 6, 36), white, 0, 0, 0);
+    if (last) mesh(g, new T.PlaneGeometry(6, 1.5), textDecal("MÅL", "#d2ff32", 1024, 256), 0, radius + 1.3, 0);
+    g.userData.field = true;
+    return hoop;
+  });
   chunks.forEach((g) => {
     // Fields and screens animate, so they stay separate meshes.
     const moving = g.children.filter((c) => c.children.some((m) => m.userData.field));
@@ -220,21 +239,37 @@ export function buildCourse(t: Track): Course {
     batch(g);
   });
 
-  const crates = cratesAt(t, 0).map(([s, x]) => {
+  const balloons = air ? airBalloons(t, 0) : [];
+  const crates = air
+    ? balloons.map(({ s, x, y }, i) => {
+        const g = group(root, centerX(t, s) + x, y, -s);
+        const skin = [red, amber, theme.glow2][i % 3]!;
+        mesh(g, new T.SphereGeometry(1.15, 16, 12), skin, 0, 0.15, 0).scale.set(1, 1.18, 1);
+        cyl(g, skin, 0, -1.22, 0, 0.14, 0.03, 0.24, "y", 8);
+        cyl(g, white, 0, -1.9, 0, 0.02, 0.02, 1.2, "y", 4);
+        batch(g);
+        shade(root, centerX(t, s) + x, -s, 2.4, 2.4, (roadHeight(t, s) ?? 0) + 0.03);
+        return { g, shadow: root.children[root.children.length - 1]! };
+      })
+    : cratesAt(t, 0).map(([s, x]) => {
     const g = crateModel(root);
     g.position.set(centerX(t, s) + x, (roadHeight(t, s) ?? 0) + 1.27, -s);
     g.rotation.y = -Math.atan(slopeX(t, s));
     shade(root, centerX(t, s) + x, -s, 3.6, 3.6, (roadHeight(t, s) ?? 0) + 0.03);
     return { g, shadow: root.children[root.children.length - 1]! };
   });
-  const gems = t.gems.map(([s, x]) => {
+  const gemSpots = air
+    ? airGems(t)
+    : t.gems.map(([s, x]) => ({ s, x, y: gapAt(t, s) >= 0 ? 7 : (roadHeight(t, s) ?? 0) + 1.62 }));
+  const gems = gemSpots.map(({ s, x, y }) => {
     const gem = gemModel(root);
-    gem.root.position.set(centerX(t, s) + x, gapAt(t, s) >= 0 ? 7 : (roadHeight(t, s) ?? 0) + 1.62, -s);
+    gem.root.position.set(centerX(t, s) + x, y, -s);
     return gem;
   });
   const gearAt = gearPosition(t);
   const gear = gearModel(root);
   gear.position.set(centerX(t, gearAt[0]) + gearAt[1], 1.7, -gearAt[0]);
+  gear.visible = !air;
 
   return {
     root,
@@ -242,13 +277,17 @@ export function buildCourse(t: Track): Course {
     setGem(i, v) { if (gems[i]) gems[i]!.root.visible = v; },
     setCrate(i, v) { const c = crates[i]; if (c) c.g.visible = c.shadow.visible = v; },
     setGear(v) { gear.visible = v; },
+    setRing(next) {
+      rings.forEach((ring, i) => (ring.material = i === next ? lime : theme.glow2));
+    },
     reset() {
       gems.forEach((g) => (g.root.visible = true));
       crates.forEach((c) => (c.g.visible = c.shadow.visible = true));
-      gear.visible = true;
+      gear.visible = !air;
     },
     setClock(seconds) {
-      cratesAt(t, seconds).forEach(([s, x], i) => {
+      if (!t.movers?.length) return;
+      (air ? airBalloons(t, seconds) : cratesAt(t, seconds).map(([s, x]) => ({ s, x }))).forEach(({ s, x }, i) => {
         if (i < t.crates.length) return;
         const c = crates[i]!;
         c.g.position.x = c.shadow.position.x = centerX(t, s) + x;
@@ -276,7 +315,7 @@ export function buildCourse(t: Track): Course {
 }
 
 /** Distinct silhouettes per world, placed well outside the drivable area. */
-function scenery(t: Track, theme: Theme, chunk: (s: number) => T.Group): void {
+function scenery(t: Track, theme: Theme, chunk: (s: number) => T.Group, air: boolean): void {
   for (let j = 0; j < Math.ceil((t.length + 140) / 13); j++) {
     const s = j * 13 + 8;
     const g = chunk(s);
@@ -343,7 +382,7 @@ function scenery(t: Track, theme: Theme, chunk: (s: number) => T.Group): void {
       // Skipped, not hidden: batching ignores visibility. No arches over the hidden
       // path or around the last ravine, where the space whale needs open sky.
       const last = t.gaps[t.gaps.length - 1]![0];
-      if (j % 3 === 0 && Math.abs(s - t.secret[0]) > 30 && (s < last - 140 || s > last + 150)) {
+      if (!air && j % 3 === 0 && Math.abs(s - t.secret[0]) > 30 && (s < last - 140 || s > last + 150)) {
         mesh(g, new T.TorusGeometry(17, 0.55, 8, 40, Math.PI), theme.structure, centerX(t, s), -1, -s);
         mesh(g, new T.TorusGeometry(16.4, 0.09, 6, 40, Math.PI), theme.glow2, centerX(t, s), -1, -s);
       }

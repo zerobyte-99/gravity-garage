@@ -52,6 +52,10 @@ function shoot(key: string, width: number, height: number, from: [number, number
 }
 
 export function partPreview(groupName: Group, id: string, paint: number): string {
+  if (groupName === "heliBody" || groupName === "heliRotor") {
+    const look: Build = { ...defaultBuild(), vehicle: "heli", paint, [groupName]: id };
+    return carPreview(look);
+  }
   const k = OPTIONS[groupName].findIndex((p) => p.id === id);
   const material = paintMaterial(PAINTS[paint] ?? PAINTS[0]!);
   const type = groupName === "wing" && k === 2 ? 0 : k;

@@ -1,6 +1,6 @@
 /** Local profile: validation, migration, rewards and records. One JSON value per origin. */
 import { TRACKS, trackById } from "./content.ts";
-import { PAINTS, defaultBuild, medalFor, sanitizeBuild, unlocks, type Build, type Medal, type Result } from "./rules.ts";
+import { PAINTS, defaultBuild, medalFor, recordKey, sanitizeBuild, unlocks, type Build, type Medal, type Result } from "./rules.ts";
 
 export const PROFILE_KEY = "gg.profile.v1";
 export const DEMO_KEY = "gg-demo-2";
@@ -38,7 +38,7 @@ function result(raw: unknown, trackId: string): Result | null {
   if (typeof r.runId !== "string" || !count(r.timeMs)) return null;
   return {
     runId: r.runId, trackId, build: sanitizeBuild(r.build), timeMs: count(r.timeMs), penaltyMs: count(r.penaltyMs),
-    gems: count(r.gems), clean: count(r.clean), medal: medalFor(count(r.timeMs), trackById(trackId)), endedAt: count(r.endedAt),
+    gems: count(r.gems), clean: count(r.clean), medal: medalFor(count(r.timeMs), trackById(trackId), sanitizeBuild(r.build).vehicle), endedAt: count(r.endedAt),
   };
 }
 export const rankResults = (a: Result, b: Result) => a.timeMs - b.timeMs || b.gems - a.gems || a.endedAt - b.endedAt;
@@ -60,12 +60,13 @@ export function sanitizeProfile(raw: unknown): Profile {
   base.finished = ids(r.finished, tracks);
   base.secrets = ids(r.secrets, tracks);
   base.missions = ids(r.missions, TRACKS.map((t) => t.mission));
-  for (const id of tracks) {
-    const list = obj(r.best)[id];
-    if (Array.isArray(list)) base.best[id] = list.map((x) => result(x, id)).filter((x): x is Result => !!x).sort(rankResults).slice(0, 5);
-    const last = result(obj(r.last)[id], id);
-    if (last) base.last[id] = last;
-  }
+  for (const id of tracks)
+    for (const key of [id, recordKey(id, "heli")]) {
+      const list = obj(r.best)[key];
+      if (Array.isArray(list)) base.best[key] = list.map((x) => result(x, id)).filter((x): x is Result => !!x).sort(rankResults).slice(0, 5);
+      const last = result(obj(r.last)[key], id);
+      if (last) base.last[key] = last;
+    }
   base.lastAwarded = typeof r.lastAwarded === "string" ? r.lastAwarded : null;
   base.sound = r.sound === true;
   base.reducedMotion = r.reducedMotion === true;
@@ -170,22 +171,25 @@ export function awardRun(p: Profile, o: RunOutcome): Reward | null {
   if (p.lastAwarded === o.runId) return null;
   const track = trackById(o.trackId);
   const before = unlocks(p);
-  const previous = p.best[track.id]?.[0]?.timeMs ?? null;
-  const previousLast = p.last[track.id]?.timeMs ?? null;
+  // In the air only times, medals and crystals count: tracks, gears and missions are the car's.
+  const air = o.build.vehicle === "heli";
+  const key = recordKey(track.id, o.build.vehicle);
+  const previous = p.best[key]?.[0]?.timeMs ?? null;
+  const previousLast = p.last[key]?.timeMs ?? null;
   const entry: Result = {
     runId: o.runId, trackId: track.id, build: { ...o.build }, timeMs: o.timeMs, penaltyMs: o.penaltyMs,
-    gems: o.gems, clean: o.clean, medal: medalFor(o.timeMs, track), endedAt: o.endedAt,
+    gems: o.gems, clean: o.clean, medal: medalFor(o.timeMs, track, o.build.vehicle), endedAt: o.endedAt,
   };
   p.lastAwarded = o.runId;
   p.total += o.gems;
-  if (!p.finished.includes(track.id)) p.finished.push(track.id);
-  const secretNew = o.secret && !p.secrets.includes(track.id);
+  if (!air && !p.finished.includes(track.id)) p.finished.push(track.id);
+  const secretNew = !air && o.secret && !p.secrets.includes(track.id);
   if (secretNew) p.secrets.push(track.id);
-  const met = missionMet(o);
+  const met = !air && missionMet(o);
   const missionDone = met && !p.missions.includes(track.mission);
   if (missionDone) p.missions.push(track.mission);
-  p.best[track.id] = [...(p.best[track.id] ?? []), entry].sort(rankResults).slice(0, 5);
-  p.last[track.id] = entry;
+  p.best[key] = [...(p.best[key] ?? []), entry].sort(rankResults).slice(0, 5);
+  p.last[key] = entry;
   const after = unlocks(p);
   const fresh = <K extends "extras" | "tracks" | "rims" | "decals" | "items">(k: K) =>
     (after[k] as string[]).filter((x) => !(before[k] as string[]).includes(x));

@@ -21,7 +21,8 @@ const RAIL_GROUP = 0x0002ffff;
 const HULL_GROUP = 0x00040003;
 const GUARD_GROUP = 0x00080002;
 
-export interface Input { steer: number; brake: boolean; boost: boolean }
+/** lift: up (+) or down (-), only used by the helicopter. */
+export interface Input { steer: number; brake: boolean; boost: boolean; lift?: number }
 export const noInput = (): Input => ({ steer: 0, brake: false, boost: false });
 
 export type SimEvent =
@@ -30,7 +31,7 @@ export type SimEvent =
   | { type: "gate"; index: number }
   | { type: "hard"; cause: "crate" | "body"; absorbed: boolean }
   | { type: "detach"; part: "wing" | "cover" }
-  | { type: "reset"; reason: "fall" | "flip" | "stuck" | "manual"; from: { s: number; x: number; y: number; v: number } }
+  | { type: "reset"; reason: "fall" | "flip" | "stuck" | "manual" | "ring"; from: { s: number; x: number; y: number; v: number } }
   | { type: "takeoff"; gap: number; magnet: number }
   | { type: "land"; speed: number }
   | { type: "clean"; gap: number }

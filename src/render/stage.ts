@@ -4,6 +4,7 @@ import { worldOf, type Track } from "../game/content.ts";
 import type { Build } from "../game/rules.ts";
 import { centerX, roadHeight, slopeX } from "../game/track.ts";
 import { buildCar, MOUNTS, type CarModel } from "./car.ts";
+import { HELI_RIDE } from "./heli.ts";
 import { buildCourse, THEMES, type Course } from "./course.ts";
 import { buildEffects } from "./effects.ts";
 import { lights, shade } from "./kit.ts";
@@ -20,6 +21,8 @@ export interface CarPose {
   grounded: boolean; steer: number; wheelSpin: number; wheelDrop: number[];
   /** Race time in seconds, for things that move on the course. */
   clock?: number;
+  /** Helicopter only: which ring comes next. */
+  ring?: number;
 }
 export interface Ghost { model: CarModel; s: number; spin: number }
 
@@ -51,6 +54,7 @@ export function createStage(canvas: HTMLCanvasElement) {
     shake = 0,
     track: Track | null = null;
   let quality = 1;
+  let air = false;
   const follow = new T.Vector3();
   let fovBoost = 0;
   let followReady = false;
@@ -146,7 +150,8 @@ export function createStage(canvas: HTMLCanvasElement) {
     racing = true;
     track = t;
     garage.visible = false;
-    course = buildCourse(t);
+    air = build.vehicle === "heli";
+    course = buildCourse(t, air);
     scene.add(course.root);
     const theme = THEMES[t.id]!;
     weather = buildWeather(scene, t, Math.min(innerWidth, innerHeight) < 600);
@@ -177,6 +182,16 @@ export function createStage(canvas: HTMLCanvasElement) {
 
   function placeCar(model: CarModel, p: CarPose, dt: number) {
     const up = new T.Vector3(0, 1, 0).applyQuaternion(p.quaternion);
+    if (model.rotors) {
+      model.root.position.copy(p.position).addScaledVector(up, -HELI_RIDE);
+      model.root.quaternion.copy(p.quaternion);
+      model.rotors.forEach((r) => (r.part.rotation[r.axis] = p.wheelSpin * r.rate));
+      model.jets.forEach((j) => {
+        j.visible = p.boost;
+        j.scale.x = 1.1 + Math.random() * 0.6;
+      });
+      return;
+    }
     const ride = model.radius + (0.42 - 9.81 / 152);
     model.root.position.copy(p.position).addScaledVector(up, -ride);
     model.root.quaternion.copy(p.quaternion);
@@ -200,7 +215,7 @@ export function createStage(canvas: HTMLCanvasElement) {
     if (!car || !course || !track) return;
     placeCar(car, p, dt);
     const ground = roadHeight(track, p.s);
-    raceShadow.visible = ground !== null && p.position.y - ground < 9;
+    raceShadow.visible = air ? true : ground !== null && p.position.y - ground < 9;
     raceShadow.position.set(p.position.x, (ground ?? 0) + 0.062, p.position.z);
     raceShadow.rotation.y = -Math.atan(slopeX(track, p.s));
 
@@ -236,6 +251,12 @@ export function createStage(canvas: HTMLCanvasElement) {
       camera.lookAt(p.position.x + sl * 14, eye - 1.6, p.position.z - 14);
       raceShadow.visible = false;
     }
+    if (air && view !== "driver") {
+      // The camera flies along, level with the helicopter, so rings stay ahead of the nose.
+      const back = view === "high" ? dist + 4 : dist;
+      camera.position.set(cx - sl * back + follow.x * 0.86, p.position.y + (view === "high" ? 6 : 2.9), p.position.z + back);
+      camera.lookAt(cx + sl * 8 + follow.x * 0.8, p.position.y + (view === "high" ? -0.6 : 0.5), p.position.z - 8);
+    }
     car.root.visible = view !== "driver";
     camera.updateProjectionMatrix();
     if (p.boost) {
@@ -243,6 +264,7 @@ export function createStage(canvas: HTMLCanvasElement) {
       effects.boost(back, new T.Vector3(0, 0, -p.speed));
     }
     course.setClock(p.clock ?? 0);
+    course.setRing(p.ring ?? 0);
     course.update(time, p.s);
     weather!.update(time, camera, p.speed);
     whale?.update(time, p.s);

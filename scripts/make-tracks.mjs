@@ -89,7 +89,8 @@ function make([id, name, world, weather, length, jumps, widest, curve, sliders, 
   };
 }
 
-const previous = Object.fromEntries(JSON.parse(readFileSync(file)).map((t) => [t.id, t.medalSeconds]));
-const made = RECIPES.map(make).map((t) => ({ ...t, medalSeconds: previous[t.id] ?? t.medalSeconds }));
+const previous = Object.fromEntries(JSON.parse(readFileSync(file)).map((t) => [t.id, t]));
+// Medal times are measured afterwards, so a new run keeps the ones already there.
+const made = RECIPES.map(make).map((t) => ({ ...t, medalSeconds: previous[t.id]?.medalSeconds ?? t.medalSeconds, heliSeconds: previous[t.id]?.heliSeconds ?? [0, 0, 0] }));
 writeFileSync(file, JSON.stringify([...original, ...made], null, 2) + "\n");
 for (const t of made) console.log(t.id, t.length, "jumps", t.gaps.length, "gates", t.gates.length, "crates", t.crates.length, "sliders", t.movers.length, "pads", t.pads.length, "gems", t.gems.length, "secret", t.secret.join());

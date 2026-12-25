@@ -1,5 +1,6 @@
 /** Scripted driver used by headless physics tests. */
 import { RunSim, initPhysics } from "../src/physics/sim.ts";
+import { lineAt, ringsOf } from "../src/game/air.ts";
 import { slopeX, edgeAt, gapAt } from "../src/game/track.ts";
 
 export { RunSim, initPhysics };
@@ -37,4 +38,13 @@ export function drive(sim, opts = {}, maxSteps = 60 * 90, onStep) {
     onStep?.(sim);
   }
   return events;
+}
+
+/** Flies for the next ring, or for the easy line between rings. */
+export function airpilot(sim, { boost = false } = {}) {
+  const ring = ringsOf(sim.track)[sim.nextGate];
+  const near = ring && ring.s - sim.s < 45;
+  const aim = near ? ring : lineAt(sim.track, sim.s + 20);
+  const clamp = (n) => Math.max(-1, Math.min(1, n));
+  return { steer: clamp((aim.x - sim.lateral) / 2), lift: clamp(aim.y - sim.position.y), brake: false, boost };
 }

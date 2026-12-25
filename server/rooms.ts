@@ -5,7 +5,7 @@
  */
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { TRACKS, trackById, type Track } from "../src/game/content.ts";
-import { sanitizeBuild, type Build } from "../src/game/rules.ts";
+import { sanitizeBuild, type Build, type Vehicle } from "../src/game/rules.ts";
 import {
   AFTER_FIRST_MS, COUNTDOWN_MS, LOAD_TIMEOUT_MS, MAX_BYTES, MAX_PER_SECOND, MAX_PLAYERS, MAX_ROOMS,
   NAME_PATTERN, PROTOCOL, RACE_LIMIT_MS, RECONNECT_MS, type ErrorCode, type Pose, type RoomState,
@@ -22,7 +22,7 @@ interface Player {
   timeMs: number | null;
 }
 interface Room {
-  code: string; trackId: string; hostId: string; state: RoomState; players: Player[];
+  code: string; vehicle: Vehicle; trackId: string; hostId: string; state: RoomState; players: Player[];
   raceId: string; loadingSince: number; startAt: number; firstFinishAt: number | null;
   results: Standing[] | null; notice: string | null;
 }
@@ -110,7 +110,7 @@ export class Rooms {
     if (!room || !player) return client.fail("expired", false);
     if (type === "leave") return this.leave(client);
     if (type === "ready" && room.state === "lobby") {
-      if (p.build !== undefined) player.build = sanitizeBuild(p.build);
+      if (p.build !== undefined) player.build = { ...sanitizeBuild(p.build), vehicle: room.vehicle };
       player.ready = p.value === true;
       return this.broadcastLobby(room);
     }
@@ -137,7 +137,7 @@ export class Rooms {
 
   private addPlayer(client: Client, room: Room, name: string, build: unknown): void {
     const player: Player = {
-      id: randomUUID(), token: randomBytes(18).toString("base64url"), name, build: sanitizeBuild(build),
+      id: randomUUID(), token: randomBytes(18).toString("base64url"), name, build: { ...sanitizeBuild(build), vehicle: room.vehicle },
       ready: false, loaded: false, client, goneAt: null, joined: this.now(), pose: null, poseAt: 0,
       gate: 0, gems: new Set(), resets: 0, respawn: false, catchUp: false, passed: 0, timeMs: null,
     };
@@ -155,7 +155,8 @@ export class Rooms {
     let code = this.code();
     for (let i = 0; this.rooms.has(code) && i < 50; i++) code = this.code();
     if (this.rooms.has(code)) return client.fail("busy");
-    const room: Room = { code, trackId: p.trackId as string, hostId: "", state: "lobby", players: [], raceId: "", loadingSince: 0, startAt: 0, firstFinishAt: null, results: null, notice: null };
+    // The host's vehicle decides for everyone: car and helicopter times cannot be compared.
+    const room: Room = { code, vehicle: sanitizeBuild(p.build).vehicle, trackId: p.trackId as string, hostId: "", state: "lobby", players: [], raceId: "", loadingSince: 0, startAt: 0, firstFinishAt: null, results: null, notice: null };
     this.rooms.set(code, room);
     this.addPlayer(client, room, name, p.build);
     room.hostId = client.player!.id;
@@ -346,7 +347,7 @@ export class Rooms {
   }
 
   private broadcastLobby(room: Room): void {
-    const payload: ServerMessages["lobby"] = { code: room.code, hostId: room.hostId, trackId: room.trackId, state: room.state, players: room.players.map(info), notice: room.notice };
+    const payload: ServerMessages["lobby"] = { code: room.code, hostId: room.hostId, trackId: room.trackId, vehicle: room.vehicle, state: room.state, players: room.players.map(info), notice: room.notice };
     for (const x of room.players) x.client?.emit("lobby", payload);
   }
 

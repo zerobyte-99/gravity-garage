@@ -310,7 +310,7 @@ export function createLobby(ctx: Context, run: RunController, garage: GarageView
       note("Två till fyra enheter på samma nät. Öppna samma adress på alla."),
       el("label", { text: "Ditt namn" }, [name]),
       el("h3", { text: "Värd" }),
-      button("Skapa rum · " + trackName(track), () => valid() && connect("create", { name: myName.trim(), trackId: track, build: ctx.activeBuild() }), { icon: "flag", class: "option accent wide" }),
+      button("Skapa rum · " + (ctx.activeBuild().vehicle === "heli" ? "Helikopter · " : "") + trackName(track), () => valid() && connect("create", { name: myName.trim(), trackId: track, build: ctx.activeBuild() }), { icon: "flag", class: "option accent wide" }),
       el("h3", { text: "Gäst" }),
       el("label", { text: "Rumskod" }, [input]),
       button("Gå med", join, { icon: "players", class: "option wide" }),
@@ -335,7 +335,7 @@ export function createLobby(ctx: Context, run: RunController, garage: GarageView
     const blocked = r.players.length < 2 ? "Väntar på minst en förare till." : waiting.length ? "Väntar på " + waiting.join(", ") + "." : "";
     return [
       el("div", { class: "roomcode" }, [el("small", { text: "Rumskod" }), el("strong", { text: grouped(r.code) })]),
-      note(`Bana: ${trackById(r.trackId).name}. ` + (r.state === "lobby" ? "Byggen låses vid start." : "Lopp pågår.")),
+      note(`${r.vehicle === "heli" ? "Helikopterrace" : "Bilrace"} på ${trackById(r.trackId).name}. ` + (r.state === "lobby" ? "Byggen låses vid start." : "Lopp pågår.")),
       el("ul", { class: "drivers" }, rows),
       el("p", { class: "status bad", text: message || connection }),
       host

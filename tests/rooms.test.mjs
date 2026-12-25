@@ -1,3 +1,4 @@
+import { PROTOCOL } from "../src/game/protocol.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -20,7 +21,7 @@ function harness() {
       inbox,
       send(type, payload = {}, extra = {}) {
         now += 30;
-        c.receive(JSON.stringify({ v: 1, type, seq: ++seq, payload, raceId: race, ...extra }));
+        c.receive(JSON.stringify({ v: PROTOCOL, type, seq: ++seq, payload, raceId: race, ...extra }));
       },
       raw: (t) => c.receive(t),
       last(type) {
@@ -190,9 +191,9 @@ test("N5 ogiltiga, upprepade och fel ordnade meddelanden ändrar inget", () => {
   assert.equal(a.last("error").code, "invalid");
   a.send("event", { kind: "gem", id: 999 });
   a.raw("{not json");
-  a.raw(JSON.stringify({ v: 2, type: "ready", seq: 999, payload: {} }));
+  a.raw(JSON.stringify({ v: PROTOCOL + 1, type: "ready", seq: 999, payload: {} }));
   a.raw("x".repeat(9000));
-  a.raw(JSON.stringify({ v: 1, type: "event", seq: 1, payload: { kind: "reset" }, raceId: l.host.last("prepare").raceId }));
+  a.raw(JSON.stringify({ v: PROTOCOL, type: "event", seq: 1, payload: { kind: "reset" }, raceId: l.host.last("prepare").raceId }));
   assert.equal(a.last("progress").penaltyMs, 0, "replayed seq ignored");
   assert.equal(b.inbox.filter((m) => m.type === "progress").length, 0);
   h.advance(1100);
@@ -205,7 +206,7 @@ test("N5 ogiltiga, upprepade och fel ordnade meddelanden ändrar inget", () => {
 test("N5 hastighetsgräns på 40 meddelanden per sekund", () => {
   const h = harness();
   const c = h.client();
-  for (let i = 1; i <= 60; i++) c.raw(JSON.stringify({ v: 1, type: "ping", seq: i, payload: { clientTime: i } }));
+  for (let i = 1; i <= 60; i++) c.raw(JSON.stringify({ v: PROTOCOL, type: "ping", seq: i, payload: { clientTime: i } }));
   assert.equal(c.inbox.filter((m) => m.type === "pong").length, 40);
   assert.equal(c.inbox.filter((m) => m.type === "error").length, 1);
 });
@@ -220,7 +221,7 @@ test("/ws finns på samma port, kräver samma origin och svarar på ping", async
     await assert.rejects(once(bad, "open"));
     const ws = new WebSocket(`ws://localhost:${port}/ws`, { origin: `http://localhost:${port}` });
     await once(ws, "open");
-    ws.send(JSON.stringify({ v: 1, type: "ping", seq: 1, payload: { clientTime: 5 } }));
+    ws.send(JSON.stringify({ v: PROTOCOL, type: "ping", seq: 1, payload: { clientTime: 5 } }));
     const [data] = await once(ws, "message");
     assert.equal(JSON.parse(data).payload.clientTime, 5);
     ws.close();
@@ -255,4 +256,24 @@ test("N4 portar som passerats under ett avbrott godkänns efter återanslutning,
   assert.equal(back.last("progress").gate, 2);
   back.send("event", { kind: "gate", id: 2 });
   assert.equal(back.last("progress").gate, 2, "en port framför bilen godkänns inte");
+});
+
+test("H5 värdens fordon gäller för alla i rummet", () => {
+  const h = harness();
+  const host = h.client();
+  host.send("create", { name: "Nova", trackId: "moln", build: { vehicle: "heli" } });
+  const guest = h.client();
+  guest.send("join", { code: host.last("welcome").roomId, name: "Bil", build: { vehicle: "car" } });
+  assert.equal(host.last("lobby").vehicle, "heli");
+  guest.send("ready", { value: true, build: { vehicle: "car" } });
+  host.send("start");
+  assert.deepEqual(host.last("prepare").builds.map((x) => x.build.vehicle), ["heli", "heli"]);
+});
+
+test("H6 en sida från förra versionen får inte vara med", () => {
+  const h = harness();
+  const old = h.client();
+  old.raw(JSON.stringify({ v: 1, type: "create", seq: 1, payload: { name: "Gammal", trackId: "moln" } }));
+  assert.equal(old.last("error").code, "invalid");
+  assert.equal(old.last("welcome"), undefined);
 });
