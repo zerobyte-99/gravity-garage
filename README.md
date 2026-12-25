@@ -66,6 +66,7 @@ npm start           # spelet på 0.0.0.0:3456
 npm run test:ui     # alla skärmar vid åtta upplösningar
 npm run test:e2e    # hela progressionen och familjerace med 2 och 4 klienter
 npm run test:quality
+npm run test:air    # helikoptern, familjerace i luften och alla banor i båda fordonen
 ```
 
 Webbläsarproven behöver Chromium (`npx playwright-core install chromium` eller `CHROME_PATH`). `BASE_URL=http://localhost:3456` provar en redan körande container. `LAN_IP` eller `LAN_URL` anger adressen för LAN-provet. `CHROME_ARGS` väljer grafikflaggor; utan den används programvarurendering. Kör endast en server på 3456 åt gången.

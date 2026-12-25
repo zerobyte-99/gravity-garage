@@ -86,7 +86,8 @@ await check("K6 avbrutet lopp och K8 tre Mix-varianter ger ingen belöning", asy
 
 await check("B3 alla lacker och tre sparplatser", async () => {
   const page = await open(browser, app.url, 1366, 768, { errors, profile: profile() });
-  const paints = await page.locator("#paint button").count();
+  // Locked colours cannot be chosen; the free ones come first.
+  const paints = await page.locator("#paint button:not(.locked)").count();
   // Backwards, so the first click already changes the default paint and writes the profile.
   for (let i = paints - 1; i >= 0; i--) {
     await page.click(`#paint button:nth-child(${i + 1})`);
@@ -511,7 +512,7 @@ await check("V1 bilder: ramp, krasch, väder och rymdval", async () => {
   await stopAutopilot(page);
   await page.click("#pause");
   await page.click("text=Till garaget");
-  for (const t of TRACKS.slice(1)) {
+  for (const t of TRACKS.slice(1, 3)) {
     await page.click("#route");
     await page.click(`.course[data-track=${t.id}]`);
     await page.click("#panelclose");

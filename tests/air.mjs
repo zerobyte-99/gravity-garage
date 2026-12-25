@@ -82,6 +82,31 @@ await mkdir("evidence/heli", { recursive: true });
   await guest.context().close();
 }
 
+// Every track loads and runs in both vehicles.
+{
+  const ids = TRACKS.map((t) => t.id);
+  const best = Object.fromEntries(ids.map((id) => [id, [{ runId: id, trackId: id, build: {}, timeMs: 1000, penaltyMs: 0, gems: 0, clean: 0, endedAt: 1 }]]));
+  const profile = { version: 1, active: 0, slots: [null, null, null], total: 200, finished: ids, secrets: ids, missions: ids.concat("clean", "power", "secret"), best, last: {}, lastAwarded: null, sound: true, reducedMotion: false };
+  const page = await open(browser, app.url, 1366, 768, { errors, profile });
+  for (const vehicle of ["car", "heli"]) {
+    await page.click(`#vehicle [data-vehicle="${vehicle}"]`);
+    for (const id of ids) {
+      await page.click("#route");
+      await page.click(`.course[data-track=${id}]`);
+      await page.click("#panelclose");
+      await page.click("#start");
+      await page.waitForFunction(() => window.gg.telemetry().s > 25, null, { timeout: 30000 });
+      assert.equal(await page.locator("#race.air").count(), vehicle === "heli" ? 1 : 0);
+      await page.screenshot({ path: `evidence/heli/bana-${vehicle}-${id}.png` });
+      await page.click("#pause");
+      await page.click("#back");
+      assert.deepEqual(errors, [], `${vehicle} ${id}`);
+    }
+    note(`Alla ${ids.length} banor startar och rullar: ${vehicle}`);
+  }
+  await page.context().close();
+}
+
 assert.deepEqual(errors, []);
 note("inga konsolfel");
 await writeFile("evidence/heli/logg.txt", log.join("\n") + "\n");

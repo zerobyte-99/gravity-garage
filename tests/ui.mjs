@@ -26,6 +26,14 @@ try {
       for (const p of await layoutProblems(page)) problems.push(`${tag} ${state}: ${p}`);
     };
     await check("garage");
+    if (await page.locator("#paintbtn").isVisible()) {
+      await page.click("#paintbtn");
+      await check("farger");
+      await page.click("#paint button:nth-child(1)");
+    }
+    await page.click('#vehicle [data-vehicle="heli"]');
+    await check("helikopter");
+    await page.click('#vehicle [data-vehicle="car"]');
     for (const group of [1, 2, 4]) {
       await page.click(`.part:nth-child(${group})`);
       await check("val" + group);

@@ -5,6 +5,7 @@
 - Nio nya banor i tre nya världar: Lavaleden och Magmasprånget (Vulkanen), Tempelstigen och Lianravinen (Djungeln), Månbanan och Kometslingan (Rymden) samt stjärnbanorna Glödkärnan, Djungelvrålet och Galaxfinalen. Fartplattor och glidande lådor.
 - Helikopter: eget fordon med egen flygmodell, ringar i luften, ballonger, fyra kroppar, fyra rotorer, egna rekord och medaljer. Kan väljas direkt. Ratten blir en styrspak.
 - Fler val för bilen: två nya delar i varje grupp, sju färger, fem dekaler, fyra fälgfärger, takprydnader och underljus.
+- På små skärmar öppnas färgerna med en knapp bredvid fordonsvalet.
 - Sparade framsteg följer med. Lavaleden är öppen direkt för den som klarat de tre första banorna.
 - Familjeracet följer värdens fordon. Protokollversion 2: äldre öppna sidor måste laddas om.
 

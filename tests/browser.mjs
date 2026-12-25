@@ -78,6 +78,8 @@ export async function layoutProblems(page) {
       const hit = document.elementFromPoint(x, y);
       // The open part chooser is a popup over the information column behind it.
       if (hit?.closest("#choose") && e.closest("#info")) continue;
+      // So is the palette on small screens.
+      if (document.body.classList.contains("palette") && !e.closest("#paint")) continue;
       if (!hit || !(e === hit || e.contains(hit))) out.push(`täckt: ${name(e)} av ${hit ? name(hit) : "utanför skärmen"}`);
       if (r.left < -1 || r.right > innerWidth + 1) out.push(`utanför: ${name(e)}`);
     }
@@ -93,6 +95,7 @@ export async function layoutProblems(page) {
           if (x.contains(y) || y.contains(x)) continue;
           // The open part chooser is a popup over the information column.
           if ((a === "#choose" && ["#stats", "#paint", "#builds", "#rotate"].includes(b))) continue;
+          if (document.body.classList.contains("palette") && (a === "#paint" || b === "#paint")) continue;
           const p = x.getBoundingClientRect(),
             q = y.getBoundingClientRect();
           const w = Math.min(p.right, q.right) - Math.max(p.left, q.left),

@@ -1780,20 +1780,25 @@ body.paneled #lobbychip {
   }
 }
 
-/* Car or helicopter. */
+/* Car or helicopter, and on small screens the button that opens the colours. */
+#quick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 1.2vh 0 0.6vh;
+}
 #vehicle {
   display: inline-flex;
-  align-self: flex-start;
-  gap: 3px;
-  margin: 1.2vh 0 0.6vh;
-  padding: 3px;
+  padding: 2px;
+  gap: 2px;
   border-radius: 10px;
   background: #06132bcc;
   border: 1px solid #ffffff26;
 }
 #vehicle button {
-  min-height: 40px;
-  padding: 4px 14px;
+  min-width: 48px;
+  height: 44px;
+  padding: 0 12px;
   border-radius: 7px;
   font-size: 14px;
   font-weight: 700;
@@ -1802,14 +1807,30 @@ body.paneled #lobbychip {
   background: var(--lime);
   color: #0b1326;
 }
+#paintbtn {
+  display: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: #06132bcc;
+  border: 1px solid #ffffff26;
+}
+#paintbtn i {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--c, #ff6909);
+  box-shadow: 0 0 0 2px white;
+}
 /* Twelve colours take two rows of six. */
 #paint {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  row-gap: 0;
+  gap: 0 clamp(0px, 0.3vw, 8px);
 }
 #paint button {
-  height: 34px;
+  height: 44px;
   min-width: 0;
   display: grid;
   place-items: center;
@@ -1854,16 +1875,12 @@ body.paneled #lobbychip {
   display: none;
 }
 @media (max-height: 550px) and (min-aspect-ratio: 11/10) {
-  #vehicle {
+  #quick {
     margin: 0 0 2px;
   }
   #vehicle button {
-    min-height: 30px;
-    padding: 2px 10px;
+    padding: 0 8px;
     font-size: 12px;
-  }
-  #paint button {
-    height: 24px;
   }
   #choose {
     max-width: 94vw;
@@ -1872,9 +1889,6 @@ body.paneled #lobbychip {
   }
 }
 @media (max-aspect-ratio: 11/10) {
-  #vehicle button {
-    min-height: 34px;
-  }
   #choose {
     max-height: 50vh;
     overflow-y: auto;
@@ -1884,21 +1898,56 @@ body.paneled #lobbychip {
 #race.air #wheel svg {
   translate: 0 calc(var(--lift, 0) * -16%);
 }
-/* A sideways phone has no height to spare: the colours stand in a column on the right. */
-@media (max-height: 550px) and (min-aspect-ratio: 11/10) {
-  #paint {
-    position: fixed;
-    right: var(--pad);
-    top: 66px;
-    width: 108px;
-    grid-template-columns: repeat(3, 36px);
+/* Without height to spare, the colours open from one button. */
+@media (max-height: 690px) and (max-aspect-ratio: 11/10), (max-height: 550px) and (min-aspect-ratio: 11/10) {
+  #paintbtn {
+    display: grid;
   }
-  #paint button {
-    height: 36px;
+  #paint {
+    display: none;
+  }
+  body.palette #paint {
+    display: grid;
+    position: fixed;
+    z-index: 6;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: 232px;
+    margin: 0;
+    padding: 12px;
+    grid-template-columns: repeat(4, 52px);
+    gap: 0;
+    border-radius: 14px;
+    background: #071328f2;
+    border: 1px solid #ffffff33;
+    box-shadow: 0 12px 40px #000a;
+  }
+  body.palette #paint button {
+    height: 52px;
   }
 }
-@media (max-height: 690px) and (max-aspect-ratio: 11/10) {
-  #paint button {
-    height: 28px;
+#paintbtn {
+  flex: none;
+}
+/* Each colour keeps a full touch target, also in a narrow column. */
+#paint {
+  grid-template-columns: repeat(6, minmax(44px, 1fr));
+}
+@media (max-height: 690px) and (max-aspect-ratio: 11/10), (max-height: 550px) and (min-aspect-ratio: 11/10) {
+  body.palette #paint {
+    grid-template-columns: repeat(4, 52px);
+  }
+}
+@media (max-height: 550px) and (min-aspect-ratio: 11/10) {
+  #choose {
+    bottom: calc(24vh + 18px);
+    max-height: 56vh;
+  }
+}
+/* A narrow desktop window: the chooser wraps before it reaches the track buttons. */
+@media (max-width: 1100px) and (min-width: 900px) and (min-aspect-ratio: 11/10) and (min-height: 551px) {
+  #choose {
+    max-width: 66vw;
   }
 }

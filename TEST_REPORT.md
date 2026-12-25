@@ -1,8 +1,25 @@
-# Testrapport för Gravity Garage 1.0.1
+# Testrapport för Gravity Garage 1.1.0
 
 Datum: 2026-12-25. Alla webbläsarprov kördes mot den byggda containern om inget annat anges.
 
 Mappen `evidence/` (skärmbilder och loggar) ingår inte i det publika repot.
+
+## Tillägg i 1.1.0: nya banor, helikopter och fler val
+
+Körd mot den ombyggda containern 2026-12-25.
+
+| Prov | Resultat |
+|---|---|
+| verify (163 enhets- och servertester) | godkänt |
+| e2e: solo, två förare, LAN-adress, fyra förare, nätbrott | godkänt |
+| ui: layout i åtta storlekar, även helikopter och färgväljaren | godkänt |
+| quality i Chromium och WebKit | godkänt |
+| acceptance | B3 (alla lacker) och V1 föll först för att provet klickade på låsta val. Efter rättat prov godkända vid omkörning. Övriga godkända i första körningen |
+| air (ny): flygtur från tom sparfil, familjerace i luften med omladdning, alla 12 banor i båda fordonen | godkänt, mot lokal server |
+
+Bildtiden P1 blev 33,3 ms (median) i den första körningen, med hög last på värddatorn, och 16,7 ms vid omkörning.
+
+Inte provat: fysisk telefon eller surfplatta, iPhone, och D1 från ren kopia till healthy (endast Dockerbygget från en ren kopia). Tiderna på de nya banorna är satta från maskinkörningar, inte av barn som spelar. Raderna nedan gäller 1.0.x.
 
 ## Avvikelser och begränsningar (överst enligt protokollet)
 

@@ -89,6 +89,7 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
       b.classList.toggle("locked", locked);
       b.setAttribute("aria-label", PAINT_NAMES[i]! + (locked ? " (låst)" : ""));
     });
+    $("#paintbtn").style.setProperty("--c", PAINTS[build.paint]!);
     all("#vehicle button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.vehicle === build.vehicle)));
     all(".part").forEach((card, i) => {
       const group = groupsOf(build)[i];
@@ -502,6 +503,23 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
       ctx.synth.play("select");
     } });
     $("#tools").append(e);
+  });
+  // Small screens show the colours on request.
+  const palette = (open: boolean) => {
+    document.body.classList.toggle("palette", open);
+    $("#paintbtn").setAttribute("aria-expanded", String(open));
+  };
+  $("#paintbtn").addEventListener("click", () => {
+    showChooser(null);
+    palette(!document.body.classList.contains("palette"));
+    ctx.synth.play("select");
+  });
+  $("#paint").addEventListener("click", () => palette(false));
+  addEventListener("pointerdown", (e) => {
+    if (!(e.target as HTMLElement).closest("#paint, #paintbtn")) palette(false);
+  });
+  addEventListener("keydown", (e) => {
+    if (e.code === "Escape") palette(false);
   });
   all("#vehicle button").forEach((b) =>
     b.addEventListener("click", () => {
