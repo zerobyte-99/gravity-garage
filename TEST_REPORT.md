@@ -15,7 +15,16 @@ Körd mot den ombyggda containern 2026-12-25.
 | ui: layout i åtta storlekar, även helikopter och färgväljaren | godkänt |
 | quality i Chromium och WebKit | godkänt |
 | acceptance | B3 (alla lacker) och V1 föll först för att provet klickade på låsta val. Efter rättat prov godkända vid omkörning. Övriga godkända i första körningen |
-| air (ny): flygtur från tom sparfil, familjerace i luften med omladdning, alla 12 banor i båda fordonen | godkänt, mot lokal server |
+| air (ny): flygtur från tom sparfil, hel flygtur på pekskärm med enbart ratten (två kroppar, tre kameravyer), familjerace i luften med omladdning, alla 12 banor i båda fordonen | godkänt mot containern |
+
+| Krav | Resultat | Bevis |
+|---|---|---|
+| E1 sparfil från 1.0.1 | godkänt | verify (sparfil skapad med 1.0.1) |
+| E2 alla banor går att klara | godkänt, maskinkörningar | verify |
+| E3 allt låst går att öppna | godkänt | verify (regelprov, inte spelat för hand) |
+| E4 ringarna kräver sidled och höjd | godkänt | verify |
+| E5 pekskärm, tangentbord, tre vyer | godkänt i emulerad pekskärm, ej kört på telefon | air |
+| E6 värdens fordon, gamla sidor avvisas | godkänt | verify, air |
 
 Bildtiden P1 blev 33,3 ms (median) i den första körningen, med hög last på värddatorn, och 16,7 ms vid omkörning.
 

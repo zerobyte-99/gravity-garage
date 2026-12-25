@@ -1,6 +1,8 @@
 /** Helicopter through the real UI: a solo flight from an empty save, then a two player race with a reload. */
 import { mkdir, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
+import { ringsOf } from "../src/game/air.ts";
+import { TRACKS as TYPED } from "../src/game/content.ts";
 import { TRACKS, airpilot, launch, layoutProblems, open, ready, server, stopAutopilot, telemetry } from "./browser.mjs";
 
 const app = await server("0.0.0.0");
@@ -80,6 +82,56 @@ await mkdir("evidence/heli", { recursive: true });
   note(`Familjerace med omladdning: ${table.replace(/\s+/g, " ")}`);
   await host.context().close();
   await guest.context().close();
+}
+
+// Phone: the three camera views, then a whole flight with one thumb on the wheel and no keys.
+for (const body of ["kolibri", "ufo"]) {
+  const build = { vehicle: "heli", heliBody: body };
+  const profile = { version: 1, active: 0, slots: [build, null, null], total: 200, finished: TRACKS.map((t) => t.id), secrets: TRACKS.map((t) => t.id), missions: TRACKS.map((t) => t.mission), best: {}, last: {}, lastAwarded: null, sound: false, reducedMotion: false };
+  const page = await open(browser, app.url, 844, 390, { errors, profile, touch: true });
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, touchPoints = []) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+  await page.tap("#start");
+  await page.waitForFunction(() => window.gg.telemetry().run === "running", null, { timeout: 30000 });
+  const box = await page.locator("#wheel").boundingBox();
+  const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const reach = box.width * 0.4;
+  const rings = ringsOf(TYPED.find((t) => t.id === "moln"));
+  const views = [];
+  await touch("touchStart", [{ ...centre, id: 1 }]);
+  let shots = 0;
+  const started = Date.now();
+  while (Date.now() - started < 90000) {
+    const t = await telemetry(page);
+    if (t.run !== "running") break;
+    const next = rings[t.nextGate] ?? rings.at(-1);
+    const prev = rings[t.nextGate - 1] ?? { s: 0, x: 0, y: 4 };
+    const u = next.s - t.s < 45 ? 1 : Math.max(0, Math.min(1, (t.s + 20 - prev.s) / (next.s - prev.s)));
+    const dx = prev.x + (next.x - prev.x) * u - t.lateral;
+    const dy = prev.y + (next.y - prev.y) * u - t.height;
+    const push = (d) => (Math.abs(d) < 0.3 ? 0 : Math.max(-1, Math.min(1, d / 2.5)) * reach);
+    const thumb = { x: centre.x + push(dx), y: centre.y - push(dy), id: 1 };
+    await touch("touchMove", [thumb]);
+    // A look through each camera on the way, taken with a second finger.
+    if (shots < 3 && t.s > 70 + shots * 130) {
+      views.push(t.view);
+      await page.screenshot({ path: `evidence/heli/kamera-${body}-${t.view}.png` });
+      const c = await page.locator("#camera").boundingBox();
+      const button = { x: c.x + c.width / 2, y: c.y + c.height / 2, id: 2 };
+      await touch("touchStart", [thumb, button]);
+      await touch("touchEnd", [button]);
+      shots++;
+    }
+    await page.waitForTimeout(30);
+  }
+  await touch("touchEnd");
+  await page.waitForSelector("#modal:not([hidden]) .time", { timeout: 30000 });
+  const text = await page.locator("#detail").innerText();
+  const t = await telemetry(page);
+  assert.deepEqual([...views].sort(), ["chase", "driver", "high"]);
+  assert.match(text, /av \d+ ringar/);
+  note(`Pekskärm ${body}: ${text.split("\n")[0]} med enbart ratten, ${t.resets} återställningar, vyer ${views.join(", ")}`);
+  await page.context().close();
 }
 
 // Every track loads and runs in both vehicles.
