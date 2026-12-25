@@ -70,3 +70,8 @@ Bakgrunderna för bana 2 och 3 återskapas med `node scripts/make-backgrounds.mj
 ## Dokument
 
 [SPEC.md](SPEC.md) spelregler · [DESIGN.md](DESIGN.md) utseende · [ARCHITECTURE.md](ARCHITECTURE.md) kod · [ASSETS.md](ASSETS.md) grafik, ljud, licenser · [CHANGELOG.md](CHANGELOG.md) ändringar och balans · [ACCEPTANCE.md](ACCEPTANCE.md) krav · [TEST_REPORT.md](TEST_REPORT.md) provresultat. `preview.html` och `reference/` är den godkända förlagan och serveras inte av spelet.
+[SPEC.md](SPEC.md) spelregler · [DESIGN.md](DESIGN.md) utseende · [ARCHITECTURE.md](ARCHITECTURE.md) kod · [ASSETS.md](ASSETS.md) grafik, ljud, licenser · [CHANGELOG.md](CHANGELOG.md) ändringar och balans · [ACCEPTANCE.md](ACCEPTANCE.md) krav · [TEST_REPORT.md](TEST_REPORT.md) provresultat. `preview.html` och `reference/` är den godkända förlagan och serveras inte av spelet.
+
+## Licens
+
+Koden är licensierad enligt MIT, se `LICENSE`. Typsnitt och bibliotek behåller sina egna licenser, se `public/licenses/`.
