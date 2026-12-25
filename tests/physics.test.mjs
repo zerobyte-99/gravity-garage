@@ -33,11 +33,11 @@ const topSpeed = (patch) => {
 
 test("B2 alla 243 byggen står på fyra hjul, rullar framåt och välter inte", () => {
   let count = 0;
-  for (const c of PARTS.chassis)
-    for (const w of PARTS.wheels)
-      for (const e of PARTS.engines)
-        for (const b of PARTS.boosters)
-          for (const v of PARTS.wings) {
+  for (const c of PARTS.chassis.filter((x) => !x.unlock))
+    for (const w of PARTS.wheels.filter((x) => !x.unlock))
+      for (const e of PARTS.engines.filter((x) => !x.unlock))
+        for (const b of PARTS.boosters.filter((x) => !x.unlock))
+          for (const v of PARTS.wings.filter((x) => !x.unlock)) {
             const build = car({ chassis: c.id, wheels: w.id, engine: e.id, booster: b.id, wing: v.id });
             const sim = new RunSim(flat, build);
             run(sim, 120);

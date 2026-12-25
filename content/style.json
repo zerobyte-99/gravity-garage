@@ -1,0 +1,244 @@
+{
+ "paints": [
+  {
+   "id": "#ff6909",
+   "name": "Orange"
+  },
+  {
+   "id": "#ccff22",
+   "name": "Lime"
+  },
+  {
+   "id": "#08dcfb",
+   "name": "Isblå"
+  },
+  {
+   "id": "#9957fc",
+   "name": "Violett"
+  },
+  {
+   "id": "#f2f6ff",
+   "name": "Vit"
+  },
+  {
+   "id": "#ff2f45",
+   "name": "Röd"
+  },
+  {
+   "id": "#ffd60a",
+   "name": "Gul"
+  },
+  {
+   "id": "#ff5fc0",
+   "name": "Rosa"
+  },
+  {
+   "id": "#12b886",
+   "name": "Smaragd"
+  },
+  {
+   "id": "#2b2f3a",
+   "name": "Svart",
+   "unlock": {
+    "finish": "lava"
+   }
+  },
+  {
+   "id": "#e8b53a",
+   "name": "Guld",
+   "unlock": {
+    "golds": 3
+   }
+  },
+  {
+   "id": "#aab8cc",
+   "name": "Silver",
+   "unlock": {
+    "finish": "komet"
+   }
+  }
+ ],
+ "decals": [
+  {
+   "id": "07",
+   "name": "Nummer 07"
+  },
+  {
+   "id": "volt",
+   "name": "Volt"
+  },
+  {
+   "id": "wing",
+   "name": "Molnvinge",
+   "unlock": {
+    "gear": "moln"
+   }
+  },
+  {
+   "id": "snow",
+   "name": "Snökristall",
+   "unlock": {
+    "gear": "is"
+   }
+  },
+  {
+   "id": "bolt",
+   "name": "Delad blixt",
+   "unlock": {
+    "gear": "natt"
+   }
+  },
+  {
+   "id": "stjarna",
+   "name": "Stjärna"
+  },
+  {
+   "id": "flamma",
+   "name": "Flammor"
+  },
+  {
+   "id": "tass",
+   "name": "Tassavtryck",
+   "unlock": {
+    "finish": "tempel"
+   }
+  },
+  {
+   "id": "krona",
+   "name": "Kungakrona",
+   "unlock": {
+    "missions": 2
+   }
+  },
+  {
+   "id": "komet",
+   "name": "Komet",
+   "unlock": {
+    "finish": "mane"
+   }
+  }
+ ],
+ "rims": [
+  {
+   "id": "std",
+   "name": "Original"
+  },
+  {
+   "id": "#FFB52E",
+   "name": "Guld",
+   "unlock": {
+    "mission": "clean"
+   }
+  },
+  {
+   "id": "#B5F8FF",
+   "name": "Frost",
+   "unlock": {
+    "mission": "ice"
+   }
+  },
+  {
+   "id": "#EA72FF",
+   "name": "Plasma",
+   "unlock": {
+    "mission": "power"
+   }
+  },
+  {
+   "id": "#FF3B4E",
+   "name": "Rubin"
+  },
+  {
+   "id": "#6CFF5E",
+   "name": "Kryptonit",
+   "unlock": {
+    "finish": "magma"
+   }
+  },
+  {
+   "id": "#FFF27A",
+   "name": "Solsken"
+  },
+  {
+   "id": "#3D7BFF",
+   "name": "Safir",
+   "unlock": {
+    "gears": 4
+   }
+  }
+ ],
+ "toppers": [
+  {
+   "id": "none",
+   "name": "Inget"
+  },
+  {
+   "id": "flagga",
+   "name": "Flagga"
+  },
+  {
+   "id": "antenn",
+   "name": "Antenn"
+  },
+  {
+   "id": "fena",
+   "name": "Hajfena"
+  },
+  {
+   "id": "blaljus",
+   "name": "Blinkljus",
+   "unlock": {
+    "finish": "lian"
+   }
+  },
+  {
+   "id": "krona",
+   "name": "Krona",
+   "unlock": {
+    "golds": 1
+   }
+  },
+  {
+   "id": "propeller",
+   "name": "Propeller",
+   "unlock": {
+    "gears": 3
+   }
+  }
+ ],
+ "glows": [
+  {
+   "id": "none",
+   "name": "Släckt"
+  },
+  {
+   "id": "#3DF5FF",
+   "name": "Turkos"
+  },
+  {
+   "id": "#FF4FD8",
+   "name": "Rosa"
+  },
+  {
+   "id": "#B6FF3B",
+   "name": "Lime",
+   "unlock": {
+    "finish": "lava"
+   }
+  },
+  {
+   "id": "#FF8A2A",
+   "name": "Eld",
+   "unlock": {
+    "finish": "magma"
+   }
+  },
+  {
+   "id": "#8A6BFF",
+   "name": "Galax",
+   "unlock": {
+    "finish": "mane"
+   }
+  }
+ ]
+}

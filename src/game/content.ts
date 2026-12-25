@@ -1,13 +1,17 @@
 /** Single source for part and track data, shared by client, server and tests. */
 import partsJson from "../../content/parts.json" with { type: "json" };
 import tracksJson from "../../content/tracks.json" with { type: "json" };
+import styleJson from "../../content/style.json" with { type: "json" };
 import worldsJson from "../../content/worlds.json" with { type: "json" };
 
-export interface Chassis { id: string; name: string; kg: number; drag: number; width: number }
-export interface Wheel { id: string; name: string; kgEach: number; radius: number; grip: number; snow: number }
-export interface Engine { id: string; name: string; kg: number; newtons: number; maxMs: number }
-export interface Booster { id: string; name: string; kg: number; newtons: number; seconds: number; nozzles: number }
-export interface Wing { id: string; name: string; kg: number; downforce: number }
+export interface Chassis { m: number[]; unlock?: Unlock; id: string; name: string; kg: number; drag: number; width: number }
+export interface Wheel { m: number[]; unlock?: Unlock; id: string; name: string; kgEach: number; radius: number; grip: number; snow: number }
+export interface Engine { m: number[]; unlock?: Unlock; id: string; name: string; kg: number; newtons: number; maxMs: number }
+export interface Booster { m: number[]; unlock?: Unlock; id: string; name: string; kg: number; newtons: number; seconds: number; nozzles: number }
+export interface Wing { m: number[]; unlock?: Unlock; id: string; name: string; kg: number; downforce: number }
+/** What it takes to open a locked part or look. Counted deeds only include the newer tracks. */
+export interface Unlock { finish?: string; gear?: string; mission?: string; gears?: number; missions?: number; golds?: number }
+export interface Look { id: string; name: string; unlock?: Unlock }
 export interface Extra { id: string; name: string; kg: number; unlock: string }
 export type Weather = "clear" | "snow" | "rain";
 /** Each track has its own mission id; `goal` says what it takes. */
@@ -27,6 +31,7 @@ export interface Track {
 export const PARTS = partsJson as {
   chassis: Chassis[]; wheels: Wheel[]; engines: Engine[]; boosters: Booster[]; wings: Wing[]; extras: Extra[];
 };
+export const STYLE = styleJson as { paints: Look[]; decals: Look[]; rims: Look[]; toppers: Look[]; glows: Look[] };
 export const TRACKS = tracksJson as unknown as Track[];
 export const WORLDS = worldsJson as Record<string, World>;
 export const worldOf = (t: Track): World => WORLDS[t.world] ?? WORLDS.moln!;

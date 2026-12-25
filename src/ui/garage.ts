@@ -1,10 +1,10 @@
 /** Garage screen: parts, paint, builds, mounting and the choice of course. */
-import { PARTS, TRACKS, trackById, worldOf } from "../game/content.ts";
+import { PARTS, STYLE, TRACKS, trackById, worldOf, type Look } from "../game/content.ts";
 import { newSeed } from "../game/mix.ts";
 import {
-  DECALS, DECAL_NAMES, EXTRA_HINTS, GROUPS, OPTIONS, PAINTS, PAINT_NAMES, RIMS, RIM_NAMES,
+  EXTRA_HINTS, GROUPS, OPTIONS, PAINTS, PAINT_NAMES, 
   boostSeconds, defaultBuild, formatTime, massOf, meters, partsOf, unlocks, type Build, type ExtraId, type Group,
- lockText, missionText,
+ lockText, missionText, isOpen, unlockHint,
 } from "../game/rules.ts";
 import { carPreview, extraPreview, partPreview } from "../render/previews.ts";
 import { closePanel, dialog, note, openPanel, panelTitle, trackName, type Context } from "./context.ts";
@@ -16,7 +16,9 @@ const HINTS: Record<string, string> = {
   sprint: "Lätt och snabb", titan: "Tål en smäll till", pil: "Smal och kvick", terrain: "Bra överallt",
   monster: "Bäst på snö", slick: "Rullar lättast", v6: "Jämn kraft", v8: "Högst toppfart", ev: "Snabbast start",
   twin: "Två munstycken", giant: "Kort och kraftig", triple: "Längst boost", sport: "Bra balans",
-  maxi: "Mer marktryck", none: "Sparar vikt",
+  maxi: "Mer marktryck", none: "Sparar vikt", haj: "Vass och lätt", pansar: "Tung stridsvagn", spik: "Isens mästare",
+  turbin: "Snabb och greppig", w12: "Monsterfart", fusion: "Lätt och stark", quad: "Fyra lågor", plasma: "Lång och jämn",
+  dubbel: "Max marktryck", fenor: "Strömlinjad",
 };
 const number = (n: number, decimals = 1) => n.toFixed(decimals).replace(".", ",");
 
@@ -77,7 +79,12 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
     const title = $("#buildname");
     title.replaceChildren(words.join(" ").toUpperCase() + (last ? " " : ""), el("i", { text: last.toUpperCase() }));
     title.classList.toggle("long", build.name.length > 8);
-    all("#paint button").forEach((b, i) => b.setAttribute("aria-pressed", String(i === build.paint)));
+    all("#paint button").forEach((b, i) => {
+      b.setAttribute("aria-pressed", String(i === build.paint));
+      const locked = !isOpen(ctx.profile, STYLE.paints[i]!.unlock);
+      b.classList.toggle("locked", locked);
+      b.setAttribute("aria-label", PAINT_NAMES[i]! + (locked ? " (låst)" : ""));
+    });
     all(".part").forEach((card, i) => {
       const group = GROUPS[i]!;
       const id = build[group];
@@ -122,12 +129,19 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
       const next = { ...build, [group]: part.id };
       const delta = massOf(next) - massOf(build);
       const chosen = build[group] === part.id;
-      const b = el("button", { class: chosen ? "sel" : "", pressed: chosen, data: { id: part.id } }, [
+      const locked = !chosen && !isOpen(ctx.profile, part.unlock) ? unlockHint(part.unlock!) : null;
+      const b = el("button", { class: (chosen ? "sel" : "") + (locked ? " locked" : ""), pressed: chosen, data: { id: part.id } }, [
         el("span", { text: part.name }),
         el("small", { text: HINTS[part.id] ?? "" }),
-        el("small", { class: "delta", text: chosen ? "Monterad" : `${delta > 0 ? "+" : delta < 0 ? "−" : "±"}${Math.abs(delta)} kg` }),
+        locked
+          ? el("small", { class: "delta", html: icon("lock") }, [el("span", { text: locked })])
+          : el("small", { class: "delta", text: chosen ? "Monterad" : `${delta > 0 ? "+" : delta < 0 ? "−" : "±"}${Math.abs(delta)} kg` }),
       ]);
       b.addEventListener("click", () => {
+        if (locked) {
+          ctx.synth.play("error");
+          return void (line.textContent = "Låst: " + locked);
+        }
         showChooser(null);
         if (!chosen) change({ [group]: part.id });
         all(".part")[i]!.focus({ preventScroll: true });
@@ -282,7 +296,6 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
   function renderMount(): void {
     const build = ctx.activeBuild();
     const extras = unlockedExtras();
-    const known = unlocks(ctx.profile);
     const where = picked ? targetsFor(picked) : [];
     openPanel("Montera", [
       el("p", { class: "facts", text: `Vikt ${massOf(build)} kg · raket ${TARGET_NAMES[build.mount]!.toLowerCase()} · ${build.extra ? partsOf(build).extra!.name + " " + TARGET_NAMES[build.extra.end]!.toLowerCase() : "tomt fäste"}` }),
@@ -300,38 +313,37 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
         }, { icon: "close" }),
         button("Ångra", undoLast, { icon: "undo" }),
       ]),
-      el("h3", { text: "Dekal" }),
-      el("div", { class: "row wrap" }, DECALS.map((d) => {
-        const open = known.decals.includes(d);
-        return button(DECAL_NAMES[d]!, () => {
-          if (!open) {
-            ctx.synth.play("error");
-            return status("Hitta banans kugghjul", true);
-          }
-          change({ decal: d });
-          renderMount();
-        }, { pressed: build.decal === d, ...(open ? {} : { icon: "lock" }) });
-      })),
-      el("h3", { text: "Fälgfärg" }),
-      el("div", { class: "row wrap" }, RIMS.map((r) => {
-        const open = known.rims.includes(r);
-        const b = button(RIM_NAMES[r]!, () => {
-          if (!open) {
-            ctx.synth.play("error");
-            return status("Klara ett banuppdrag", true);
-          }
-          change({ rim: r });
-          renderMount();
-        }, { pressed: build.rim === r, ...(open ? {} : { icon: "lock" }) });
-        if (r !== "std") b.style.borderColor = r;
-        return b;
-      })),
+      ...looks("Dekal", STYLE.decals, "decal"),
+      ...looks("Fälgfärg", STYLE.rims, "rim"),
+      ...looks("Takprydnad", STYLE.toppers, "topper"),
+      ...looks("Underljus", STYLE.glows, "glow"),
     ], () => {
       mounting = false;
       picked = null;
       $("#mountlayer").hidden = true;
       document.body.classList.remove("mounting");
     });
+  }
+
+  /** One row of choices for a look; locked ones say how to open them. */
+  function looks(title: string, list: Look[], key: "decal" | "rim" | "topper" | "glow"): HTMLElement[] {
+    const build = ctx.activeBuild();
+    return [
+      el("h3", { text: title }),
+      el("div", { class: "row wrap" }, list.map((x) => {
+        const open = build[key] === x.id || isOpen(ctx.profile, x.unlock);
+        const b = button(x.name, () => {
+          if (!open) {
+            ctx.synth.play("error");
+            return status("Låst: " + unlockHint(x.unlock!), true);
+          }
+          change({ [key]: x.id });
+          renderMount();
+        }, { pressed: build[key] === x.id, ...(open ? {} : { icon: "lock" }) });
+        if (x.id.startsWith("#")) b.style.borderColor = x.id;
+        return b;
+      })),
+    ];
   }
 
   function openMount(): void {
@@ -459,6 +471,11 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
   PAINTS.forEach((color, i) => {
     const b = el("button", { label: PAINT_NAMES[i]!, html: "<i></i>", onClick: () => {
       showChooser(null);
+      const unlock = STYLE.paints[i]!.unlock;
+      if (!isOpen(ctx.profile, unlock)) {
+        ctx.synth.play("error");
+        return dialog(`${PAINT_NAMES[i]} är låst`, unlockHint(unlock!), { label: "Okej", run: () => {} });
+      }
       if (ctx.activeBuild().paint !== i) change({ paint: i }, "select");
     } });
     b.style.setProperty("--c", color);

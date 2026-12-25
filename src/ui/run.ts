@@ -3,7 +3,7 @@ import * as T from "three";
 import { TRACKS, trackById, type Track } from "../game/content.ts";
 import { mixTrack } from "../game/mix.ts";
 import { awardRun, type Reward } from "../game/profile.ts";
-import { DECAL_NAMES, missionText, PARTS_NAMES, RIM_NAMES, formatDelta, formatTime, medalFor, partsOf, type Build } from "../game/rules.ts";
+import { missionText, PARTS_NAMES, formatDelta, formatTime, medalFor, partsOf, type Build } from "../game/rules.ts";
 import { DT, RunSim, initPhysics, type SimEvent } from "../physics/sim.ts";
 import { closeDialog, closePanel, dialog, dialogOpen, type Context } from "./context.ts";
 import { $, el } from "./dom.ts";
@@ -267,10 +267,11 @@ export function createRun(ctx: Context, hooks: { garage(): void; rebuild(): void
     );
     if (reward) {
       const news: string[] = [];
-      if (reward.missionDone) news.push(`Uppdrag klart: ny fälgfärg ${RIM_NAMES[reward.unlocked.rims[0]!] ?? ""}. Välj den under Mitt bygge, Montera.`);
-      if (reward.secretNew) news.push(`Nytt dekalmönster: ${DECAL_NAMES[reward.unlocked.decals[0]!] ?? ""}. Välj det under Montera.`);
+      if (reward.missionDone) news.push("Uppdrag klart!");
+      if (reward.secretNew) news.push("Du hittade kugghjulet!");
       for (const x of reward.unlocked.extras) news.push(`Ny del: ${PARTS_NAMES[x]}. Montera den under Mitt bygge.`);
       for (const t of reward.unlocked.tracks) news.push(`Ny bana: ${trackById(t).name}!`);
+      if (reward.unlocked.items.length) news.push(`Nytt att bygga med: ${reward.unlocked.items.join(", ")}.`);
       for (const text of news) rows.push(el("div", { class: "unlock", html: icon("cup") }, [el("span", { text })]));
     } else if (mix) rows.push(el("p", { class: "delta", text: "Mix räknas inte för rekord eller belöningar." }));
     const next = reward?.unlocked.tracks[0];

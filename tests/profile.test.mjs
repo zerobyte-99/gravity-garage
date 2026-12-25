@@ -43,7 +43,7 @@ test("K7 upplåsningar vid rätt händelse, 23 mot 24 kristaller, utan dubblette
   const p = newProfile();
   assert.deepEqual(unlocks(p).tracks, ["moln"]);
   let r = awardRun(p, outcome({ gems: 17 }));
-  assert.deepEqual(r.unlocked, { extras: ["trim"], tracks: ["is"], rims: [], decals: [] });
+  assert.deepEqual(r.unlocked, { extras: ["trim"], tracks: ["is"], rims: [], decals: [], items: [] });
   r = awardRun(p, outcome({ gems: 6 }));
   assert.deepEqual(r.unlocked.extras, []);
   assert.equal(p.total, 23);

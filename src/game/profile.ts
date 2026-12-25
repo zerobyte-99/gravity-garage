@@ -151,7 +151,7 @@ export interface RunOutcome {
 }
 export interface Reward {
   medal: Medal; previousBestMs: number | null; previousLastMs: number | null; record: boolean;
-  missionDone: boolean; unlocked: { extras: string[]; tracks: string[]; rims: string[]; decals: string[] };
+  missionDone: boolean; unlocked: { extras: string[]; tracks: string[]; rims: string[]; decals: string[]; items: string[] };
   secretNew: boolean;
 }
 
@@ -187,11 +187,11 @@ export function awardRun(p: Profile, o: RunOutcome): Reward | null {
   p.best[track.id] = [...(p.best[track.id] ?? []), entry].sort(rankResults).slice(0, 5);
   p.last[track.id] = entry;
   const after = unlocks(p);
-  const fresh = <K extends "extras" | "tracks" | "rims" | "decals">(k: K) =>
+  const fresh = <K extends "extras" | "tracks" | "rims" | "decals" | "items">(k: K) =>
     (after[k] as string[]).filter((x) => !(before[k] as string[]).includes(x));
   return {
     medal: entry.medal, previousBestMs: previous, previousLastMs: previousLast,
     record: previous === null || o.timeMs < previous, missionDone, secretNew,
-    unlocked: { extras: fresh("extras"), tracks: fresh("tracks"), rims: fresh("rims"), decals: fresh("decals") },
+    unlocked: { extras: fresh("extras"), tracks: fresh("tracks"), rims: fresh("rims"), decals: fresh("decals"), items: fresh("items") },
   };
 }

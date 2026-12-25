@@ -6,7 +6,7 @@ import * as T from "three";
 import { PARTS } from "../game/content.ts";
 import { PAINTS, type Build } from "../game/rules.ts";
 import { sideDecal } from "./decals.ts";
-import { extraModel } from "./extras.ts";
+import { extraModel, topperModel, underglow } from "./extras.ts";
 import { amber, batch, beam, box, cyl, discard, glowMaterial, group, gun, ice, paintMaterial, rod } from "./kit.ts";
 import { engine, rocket, shell, wheelModel, wing } from "./parts.ts";
 
@@ -50,7 +50,7 @@ export function buildCar(build: Build): CarModel {
   const b = index(PARTS.boosters, build.booster);
   const v = index(PARTS.wings, build.wing);
   const radius = PARTS.wheels[w]!.radius;
-  const color = PAINTS[build.paint] ?? PAINTS[0];
+  const color = PAINTS[build.paint] ?? PAINTS[0]!;
   const paint = paintMaterial(color);
   const hubGlow = build.rim === "std" ? ice : glowMaterial(build.rim);
   const hubPaint = build.rim === "std" ? paint : paintMaterial(build.rim);
@@ -69,6 +69,13 @@ export function buildCar(build: Build): CarModel {
   if (high) for (const s of [-1, 1]) rod(fixed, gun, [1.62, 1.3, s * 0.4], [1.72, 1.75, s * 0.14], 0.085);
   batch(fixed);
 
+  if (build.topper !== "none") {
+    const top = group(body, 0.12, 1.94, 0);
+    topperModel(top, build.topper, paint);
+    batch(top);
+  }
+  if (build.glow !== "none") underglow(group(model, 0, 0.04, 0), build.glow);
+
   const rocketPart = group(body);
   const makeRocket = (covers: boolean) => {
     discard(rocketPart);
@@ -77,7 +84,7 @@ export function buildCar(build: Build): CarModel {
   };
   makeRocket(true);
   const wingPart = group(body);
-  const wingY = (v === 1 ? 2.36 : 2.13) + (high ? 0.34 : 0);
+  const wingY = (v === 1 || v === 3 ? 2.36 : 2.13) + (high ? 0.34 : 0);
   wing(group(wingPart, 1.99, wingY, 0), v, paint);
   // An empty, clearly visible bracket where no wing is mounted.
   if (v === 2) for (const s of [-1, 1]) box(wingPart, gun, 1.95, 1.62 + lift * 0.3, s * 0.49, 0.2, 0.16, 0.12, 0.03);
@@ -115,10 +122,10 @@ export function buildCar(build: Build): CarModel {
     }
 
   const jets: T.Group[] = [];
-  const nozzles = [2, 1, 3][b]!;
+  const nozzles = [2, 1, 3, 4, 2][b]!;
   for (let i = 0; i < nozzles; i++) {
-    const g = group(model, 2.53, radius + 0.89 + lift, (i - (nozzles - 1) / 2) * [1.42, 0, 0.8][b]!);
-    cyl(g, ice, 0.58, 0, 0, 0.001, [0.22, 0.359, 0.176][b]!, 1.16, "x", 12);
+    const g = group(model, 2.53, radius + 0.89 + lift, (i - (nozzles - 1) / 2) * [1.42, 0, 0.8, 0.56, 1.42][b]!);
+    cyl(g, ice, 0.58, 0, 0, 0.001, [0.22, 0.359, 0.176, 0.15, 0.27][b]!, 1.16, "x", 12);
     cyl(g, beam, 0.31, 0, 0, 0.055, 0.242, 0.62, "x", 12);
     g.visible = false;
     jets.push(g);

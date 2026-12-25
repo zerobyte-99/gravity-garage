@@ -5,8 +5,8 @@ import { textDecal } from "./decals.ts";
 
 export function wheelModel(p: T.Object3D, type: number, paint: T.Material, glow: T.Material): T.Object3D {
   let q = group(p),
-    r = [0.72, 0.87, 0.64][type]!,
-    w = [0.58, 0.7, 0.53][type]!;
+    r = [0.72, 0.87, 0.64, 0.74, 0.76][type]!,
+    w = [0.58, 0.7, 0.53, 0.62, 0.5][type]!;
   q.scale.set(r, r, r);
   let d = w / r;
   cyl(q, rubber, 0, 0, 0, 0.936, 0.936, d, "z", 40);
@@ -51,6 +51,24 @@ export function wheelModel(p: T.Object3D, type: number, paint: T.Material, glow:
   cyl(q, dark, 0, 0, z + 0.167, 0.183, 0.183, 0.07, "z", 7);
   cyl(q, steel, 0, 0, z + 0.218, 0.104, 0.104, 0.045, "z", 6);
   cyl(q, glow, 0, 0, z + 0.247, 0.056, 0.056, 0.03, "z", 6);
+  // Studs for the ice wheel.
+  if (type === 3)
+    for (let j = 0; j < 14; j++)
+      for (const s of [-1, 1]) {
+        const g = group(q);
+        g.rotation.z = (j * Math.PI * 2) / 14 + (s > 0 ? 0.22 : 0);
+        cyl(g, steel, 0, 1.03, s * d * 0.22, 0.012, 0.055, 0.16, "y", 6);
+      }
+  // A glowing fan for the turbine wheel.
+  if (type === 4) {
+    for (let j = 0; j < 9; j++) {
+      const g = group(q);
+      g.rotation.z = (j * Math.PI * 2) / 9;
+      box(g, steel, 0.09, 0.4, z + 0.21, 0.13, 0.44, 0.025).rotation.z = -0.55;
+    }
+    rim(q, glow, 0, 0, z + 0.2, 0.7, 0.045);
+    cyl(q, glow, 0, 0, z + 0.29, 0.13, 0.13, 0.05, "z", 12);
+  }
   return batch(q);
 }
 export function shell(p: T.Object3D, type: number, paint: T.Material, num: T.Material): void {
@@ -157,6 +175,7 @@ export function shell(p: T.Object3D, type: number, paint: T.Material, num: T.Mat
     for (let j = -2; j <= 2; j++)
       box(p, beam, 0.06, 2.019, j * 0.177, 0.16, 0.12, 0.143, 0.025);
   }
+  shellDetails(p, type, paint);
   if (type === 2) {
     loft(p, paint, [
       [-3.13, 0.37, 0.45, 0.37],
@@ -167,7 +186,39 @@ export function shell(p: T.Object3D, type: number, paint: T.Material, num: T.Mat
         0.26 * s;
   }
 }
+function shellDetails(p: T.Object3D, type: number, paint: T.Material): void {
+  if (type === 3) {
+    // Shark: a tall tail fin and a row of teeth under the nose.
+    loft(p, paint, [
+      [0.9, 1.5, 1.6, 0.04],
+      [1.75, 1.5, 2.55, 0.035],
+      [2.2, 1.2, 2.2, 0.03],
+    ]);
+    for (let j = -4; j <= 4; j++) cyl(p, white, -2.73, 0.54, j * 0.17, 0.065, 0.004, 0.2, "y", 4).rotation.x = Math.PI;
+    for (const s of [-1, 1]) box(p, red, -2.62, 0.93, s * 0.62, 0.1, 0.09, 0.12, 0.02);
+  }
+  if (type === 4) {
+    // Armour: side plates, rivets, a ram and a roof rail.
+    for (const s of [-1, 1]) {
+      box(p, gun, 0.05, 0.86, s * 1.13, 2.5, 0.66, 0.12, 0.03);
+      for (let j = 0; j < 7; j++) cyl(p, steel, -1.05 + j * 0.37, 1.1, s * 1.2, 0.05, 0.05, 0.04, "z", 6);
+      rod(p, steel, [-0.45, 2.04, 0.5 * s], [0.75, 2.04, 0.5 * s], 0.05);
+    }
+    box(p, gun, -2.9, 0.68, 0, 0.3, 0.55, 2.1, 0.05);
+    for (let j = -3; j <= 3; j++) box(p, amber, -3.07, 0.68, j * 0.3, 0.03, 0.5, 0.11).rotation.x = 0.5;
+  }
+}
 export function engine(p: T.Object3D, k: number, paint: T.Material): void {
+  if (k === 4) {
+    // Fusion core: a glowing drum in rings.
+    box(p, gun, 0, -0.18, 0, 1.1, 0.22, 1.05, 0.06);
+    cyl(p, white, 0, 0.18, 0, 0.3, 0.3, 1, "z", 16);
+    cyl(p, ice, 0, 0.18, 0, 0.33, 0.33, 0.34, "z", 16);
+    cyl(p, beam, 0, 0.18, 0, 0.37, 0.37, 0.08, "z", 16);
+    for (const z of [-0.42, -0.22, 0.22, 0.42]) cyl(p, steel, 0, 0.18, z, 0.38, 0.38, 0.07, "z", 16);
+    for (const s of [-1, 1]) rod(p, paint, [-0.45, -0.1, 0.4 * s], [0.45, 0.45, 0.4 * s], 0.07);
+    return;
+  }
   box(p, gun, 0, 0, 0, 1.05, 0.57, 1.03, 0.07);
   for (let s of [-1, 1]) {
     let v = group(p, 0, 0.23, s * 0.333);
@@ -193,10 +244,10 @@ export function engine(p: T.Object3D, k: number, paint: T.Material): void {
     );
 }
 export function rocket(p: T.Object3D, k: number, paint: T.Material, covers = true): void {
-  const r = k === 1 ? 0.48 : k === 2 ? 0.256 : 0.317;
-  const count = [2, 1, 3][k]!;
+  const r = [0.317, 0.48, 0.256, 0.22, 0.38][k]!;
+  const count = [2, 1, 3, 4, 2][k]!;
   for (let i = 0; i < count; i++) {
-    let g = group(p, 0, 0, (i - (count - 1) / 2) * [1.42, 0, 0.8][k]!);
+    let g = group(p, 0, 0, (i - (count - 1) / 2) * [1.42, 0, 0.8, 0.56, 1.42][k]!);
     g.scale.set(1, r / 0.317, r / 0.317);
     for (let [x, l, a, b, m] of [
       [-0.87, 0.33, 0.25, 0.082, gun],
@@ -220,11 +271,32 @@ export function rocket(p: T.Object3D, k: number, paint: T.Material, covers = tru
     }
     for (let x of [-0.47, 0.06])
       cyl(g, dark, x, 0, 0, 0.348, 0.348, 0.063, "x", 16);
+    // Plasma coils.
+    if (k === 4) for (let j = 0; j < 4; j++) cyl(g, ice, -0.4 + j * 0.2, 0, 0, 0.385, 0.385, 0.045, "x", 16);
   }
 }
 export function wing(p: T.Object3D, k: number, paint: T.Material): void {
   if (k === 2) return;
-  let w = k === 1 ? 1.67 : 1.28;
+  if (k === 4) {
+    // Rocket fins: two swept blades instead of a plank.
+    for (const s of [-1, 1]) {
+      box(p, gun, -0.09, -0.29, s * 0.488, 0.146, 0.75, 0.093).rotation.z = -0.32;
+      const fin = group(p, 0.18, 0.18, s * 0.62);
+      fin.rotation.x = s * 0.42;
+      box(fin, paint, 0, 0.22, 0, 0.62, 0.7, 0.07, 0.03).rotation.z = -0.55;
+      box(fin, ice, 0.17, 0.52, 0, 0.42, 0.06, 0.09, 0.02);
+    }
+    return;
+  }
+  if (k === 3) {
+    // Double wing: a second blade above the first.
+    box(p, paint, 0.14, 0.42, 0, 0.5, 0.09, 3.1, 0.03).rotation.z = 0.2;
+    for (const s of [-1, 1]) {
+      box(p, gun, 0.08, 0.2, s * 1.2, 0.12, 0.45, 0.07);
+      box(p, white, 0.16, 0.34, s * 1.58, 0.7, 0.55, 0.06, 0.02).rotation.z = 0.16;
+    }
+  }
+  let w = k === 1 || k === 3 ? 1.67 : 1.28;
   for (let s of [-1, 1]) {
     box(p, gun, -0.09, -0.29, s * 0.488, 0.146, 0.75, 0.093).rotation.z = -0.32;
     box(p, paint, 0.02, 0.066, s * w, 0.669, 0.317, 0.082, 0.038).rotation.z =

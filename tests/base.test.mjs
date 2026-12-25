@@ -34,7 +34,7 @@ test("12 banor i 6 världar med giltiga banobjekt; de tre första är oförändr
 test("243 grundbyggen, unika id och startvikt", () => {
   const groups = ["chassis", "wheels", "engines", "boosters", "wings"];
   assert.equal(
-    groups.reduce((a, k) => a * parts[k].length, 1),
+    groups.reduce((a, k) => a * parts[k].filter((x) => !x.unlock).length, 1),
     243,
   );
   const ids = [...groups, "extras"].flatMap((k) => parts[k].map((p) => p.id));

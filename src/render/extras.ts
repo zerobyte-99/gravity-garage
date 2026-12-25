@@ -1,6 +1,6 @@
 /** The three accessories. Built around their own centre, at most 0.85 x 0.38 x 0.56 m (nose -X). */
 import * as T from "three";
-import { box, cyl, dark, group, gun, ice, rod, steel, white, std } from "./kit.ts";
+import { amber, box, cyl, dark, glowMaterial, group, gun, ice, lime, loft, plain, red, rod, steel, white, std } from "./kit.ts";
 
 const cellBlue = std(0x1d6fd6, 0.3, 0.3);
 export function extraModel(p: T.Object3D, id: string, front: boolean): void {
@@ -23,4 +23,49 @@ export function extraModel(p: T.Object3D, id: string, front: boolean): void {
       rod(g, gun, [out * 0.14, 0.02, z], [-out * 0.34, 0.02, z], 0.07);
     }
   }
+}
+
+/** Roof ornaments, built upwards from the roof. Model space: nose towards -X. */
+export function topperModel(p: T.Object3D, id: string, paint: T.Material): void {
+  if (id === "flagga") {
+    rod(p, steel, [0.3, 0, 0], [0.45, 1.15, 0], 0.035);
+    box(p, lime, 0.78, 0.98, 0, 0.66, 0.34, 0.025, 0.01);
+    box(p, gun, 0.78, 0.98, 0, 0.22, 0.345, 0.03);
+  } else if (id === "antenn") {
+    rod(p, steel, [0.2, 0, 0], [0.42, 1.25, 0], 0.025);
+    cyl(p, red, 0.42, 1.34, 0, 0.13, 0.13, 0.2, "y", 8);
+    cyl(p, gun, 0.2, 0.04, 0, 0.12, 0.16, 0.1, "y", 8);
+  } else if (id === "fena") {
+    loft(p, paint, [
+      [-0.3, -0.02, 0.06, 0.05],
+      [0.35, -0.02, 0.6, 0.04],
+      [0.6, -0.02, 0.52, 0.02],
+    ]);
+  } else if (id === "blaljus") {
+    box(p, gun, 0, 0.06, 0, 0.3, 0.1, 0.9, 0.03);
+    box(p, ice, 0, 0.18, -0.24, 0.24, 0.17, 0.38, 0.06);
+    box(p, red, 0, 0.18, 0.24, 0.24, 0.17, 0.38, 0.06);
+  } else if (id === "krona") {
+    cyl(p, amber, 0.05, 0.14, 0, 0.42, 0.38, 0.22, "y", 10);
+    for (let j = 0; j < 5; j++) {
+      const a = (j / 5) * Math.PI * 2;
+      cyl(p, amber, 0.05 + Math.cos(a) * 0.34, 0.42, Math.sin(a) * 0.34, 0.01, 0.11, 0.34, "y", 6);
+      cyl(p, red, 0.05 + Math.cos(a) * 0.34, 0.62, Math.sin(a) * 0.34, 0.05, 0.05, 0.08, "y", 6);
+    }
+  } else if (id === "propeller") {
+    rod(p, steel, [0.1, 0, 0], [0.1, 0.5, 0], 0.06);
+    cyl(p, red, 0.1, 0.56, 0, 0.11, 0.14, 0.14, "y", 10);
+    for (let j = 0; j < 3; j++) {
+      const blade = group(p, 0.1, 0.56, 0);
+      blade.rotation.y = (j / 3) * Math.PI * 2;
+      box(blade, lime, 0.48, 0, 0, 0.8, 0.03, 0.18, 0.012);
+    }
+  }
+}
+/** A coloured light on the road under the car. */
+export function underglow(p: T.Object3D, color: string): void {
+  const light = plain(Number.parseInt(color.slice(1), 16));
+  for (const s of [-1, 1]) box(p, light, 0, 0.02, s * 0.93, 3.4, 0.02, 0.1);
+  for (const x of [-1.9, 1.9]) box(p, light, x, 0.02, 0, 0.1, 0.02, 1.5);
+  box(p, glowMaterial(color), 0, 0.005, 0, 4.4, 0.01, 2.3);
 }

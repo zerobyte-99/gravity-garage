@@ -53,7 +53,7 @@ function shoot(key: string, width: number, height: number, from: [number, number
 
 export function partPreview(groupName: Group, id: string, paint: number): string {
   const k = OPTIONS[groupName].findIndex((p) => p.id === id);
-  const material = paintMaterial(PAINTS[paint] ?? PAINTS[0]);
+  const material = paintMaterial(PAINTS[paint] ?? PAINTS[0]!);
   const type = groupName === "wing" && k === 2 ? 0 : k;
   const from: [number, number, number] = [groupName === "booster" ? 6 : -5, 3.9, groupName === "wing" ? 4 : 8];
   return shoot(`${groupName}-${type}-${paint}`, 266, 152, from, (p) => {

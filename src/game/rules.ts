@@ -1,12 +1,12 @@
 /** Game rules: builds, meters, unlocks and results. No DOM, no GPU. */
-import { PARTS, TRACKS, type Track } from "./content.ts";
+import { PARTS, STYLE, TRACKS, type Look, type Track, type Unlock } from "./content.ts";
 
 export type Mount = "low" | "high";
 export type ExtraId = "trim" | "cell" | "shield";
 export interface ExtraSlot { id: ExtraId; end: "front" | "rear" }
 export interface Build {
   name: string; chassis: string; wheels: string; engine: string; booster: string; wing: string;
-  paint: number; mount: Mount; extra: ExtraSlot | null; decal: string; rim: string;
+  paint: number; mount: Mount; extra: ExtraSlot | null; decal: string; rim: string; topper: string; glow: string;
 }
 export type Medal = "gold" | "silver" | "bronze" | null;
 export interface Result {
@@ -14,16 +14,18 @@ export interface Result {
   gems: number; clean: number; medal: Medal; endedAt: number;
 }
 
-export const PAINTS = ["#ff6909", "#ccff22", "#08dcfb", "#9957fc", "#f2f6ff"] as const;
-export const PAINT_NAMES = ["Orange", "Lime", "Isblå", "Violett", "Vit"] as const;
-export const DECALS = ["07", "volt", "wing", "snow", "bolt"] as const;
-export const DECAL_NAMES: Record<string, string> = {
-  "07": "Nummer 07", volt: "Volt", wing: "Molnvinge", snow: "Snökristall", bolt: "Delad blixt",
-};
-export const RIMS = ["std", "#FFB52E", "#B5F8FF", "#EA72FF"] as const;
-export const RIM_NAMES: Record<string, string> = {
-  std: "Original", "#FFB52E": "Guld", "#B5F8FF": "Frost", "#EA72FF": "Plasma",
-};
+const names = (list: Look[]) => Object.fromEntries(list.map((x) => [x.id, x.name]));
+/** Paint is stored as a position in this list, so only ever add colours at the end. */
+export const PAINTS: readonly string[] = STYLE.paints.map((x) => x.id);
+export const PAINT_NAMES: readonly string[] = STYLE.paints.map((x) => x.name);
+export const DECALS: readonly string[] = STYLE.decals.map((x) => x.id);
+export const DECAL_NAMES = names(STYLE.decals);
+export const RIMS: readonly string[] = STYLE.rims.map((x) => x.id);
+export const RIM_NAMES = names(STYLE.rims);
+export const TOPPERS: readonly string[] = STYLE.toppers.map((x) => x.id);
+export const TOPPER_NAMES = names(STYLE.toppers);
+export const GLOWS: readonly string[] = STYLE.glows.map((x) => x.id);
+export const GLOW_NAMES = names(STYLE.glows);
 export const BOOST_HEIGHT: Record<Mount, number> = { low: 0.1, high: 0.48 };
 
 export const PARTS_NAMES: Record<string, string> = Object.fromEntries(PARTS.extras.map((x) => [x.id, x.name]));
@@ -37,7 +39,7 @@ export const OPTIONS = {
 
 export const defaultBuild = (name = "Volt 07"): Build => ({
   name, chassis: "sprint", wheels: "terrain", engine: "v6", booster: "twin", wing: "sport",
-  paint: 0, mount: "low", extra: null, decal: "07", rim: "std",
+  paint: 0, mount: "low", extra: null, decal: "07", rim: "std", topper: "none", glow: "none",
 });
 
 const pick = <T extends { id: string }>(list: T[], id: string): T => list.find((p) => p.id === id) ?? list[0]!;
@@ -64,15 +66,8 @@ export const boostSeconds = (b: Build): number =>
 
 /** Three comparison meters (speed, grip, boost) on a 1-10 scale, 7 for the start car. */
 export function meters(b: Build): [number, number, number] {
-  const i = (g: Group) => Math.max(0, OPTIONS[g].findIndex((p) => p.id === b[g]));
-  const [c, w, e, r, v] = [i("chassis"), i("wheels"), i("engine"), i("booster"), i("wing")];
-  const t = (row: number[], n: number) => row[n]!;
-  const clamp = (n: number) => Math.max(1, Math.min(10, n));
-  return [
-    clamp(7 + t([0, -1, 1], c) + t([0, -1, 1], w) + t([0, 1, 0], e) + t([0, -1, 1], v)),
-    clamp(7 + t([0, 1, -1], c) + t([0, 2, -1], w) + t([0, 1, -1], v)),
-    clamp(7 + t([0, -1, 0], c) + t([0, 0, 1], e) + t([0, 2, -1], r)),
-  ];
+  const chosen = GROUPS.map((g) => OPTIONS[g].find((p) => p.id === b[g]) ?? OPTIONS[g][0]!);
+  return [0, 1, 2].map((k) => Math.max(1, Math.min(10, chosen.reduce((sum, p) => sum + p.m[k]!, 7)))) as [number, number, number];
 }
 
 /** Keeps only known ids so stored or remote builds can never break the game. */
@@ -90,7 +85,7 @@ export function sanitizeBuild(raw: unknown, fallbackName = "Volt 07"): Build {
     engine: id(r.engine, PARTS.engines, d.engine),
     booster: id(r.booster, PARTS.boosters, d.booster),
     wing: id(r.wing, PARTS.wings, d.wing),
-    paint: Number.isInteger(r.paint) && (r.paint as number) >= 0 && (r.paint as number) <= 4 ? (r.paint as number) : 0,
+    paint: Number.isInteger(r.paint) && (r.paint as number) >= 0 && (r.paint as number) < PAINTS.length ? (r.paint as number) : 0,
     mount: r.mount === "high" ? "high" : "low",
     extra:
       x && PARTS.extras.some((e) => e.id === x.id) && (x.end === "front" || x.end === "rear")
@@ -98,6 +93,8 @@ export function sanitizeBuild(raw: unknown, fallbackName = "Volt 07"): Build {
         : null,
     decal: DECALS.includes(r.decal as never) ? (r.decal as string) : d.decal,
     rim: RIMS.includes(r.rim as never) ? (r.rim as string) : d.rim,
+    topper: TOPPERS.includes(r.topper as string) ? (r.topper as string) : d.topper,
+    glow: GLOWS.includes(r.glow as string) ? (r.glow as string) : d.glow,
   };
 }
 
@@ -135,6 +132,32 @@ export const EXTRA_HINTS: Record<ExtraId, string> = {
   trim: "Gå i mål på Molnpasset", cell: "Samla 24 kristaller", shield: "Gå i mål på Isklyftan",
 };
 
+export function isOpen(p: Progress, unlock: Unlock | undefined): boolean {
+  if (!unlock) return true;
+  if (unlock.finish) return p.finished.includes(unlock.finish);
+  if (unlock.gear) return p.secrets.includes(unlock.gear);
+  if (unlock.mission) return p.missions.includes(unlock.mission);
+  return (["gears", "missions", "golds"] as const).every((k) => unlock[k] === undefined || deeds(p, k) >= unlock[k]!);
+}
+/** Short Swedish instruction for opening something locked. */
+export function unlockHint(unlock: Unlock): string {
+  const track = (id: string) => TRACKS.find((t) => t.id === id)?.name ?? id;
+  if (unlock.finish) return `Gå i mål på ${track(unlock.finish)}`;
+  if (unlock.gear) return `Hitta kugghjulet på ${track(unlock.gear)}`;
+  if (unlock.mission) return `Klara uppdraget på ${track(TRACKS.find((t) => t.mission === unlock.mission)?.id ?? "")}`;
+  if (unlock.gears) return `Hitta ${unlock.gears} kugghjul på nya banor`;
+  if (unlock.missions) return `Klara ${unlock.missions} uppdrag på nya banor`;
+  return `Ta ${unlock.golds} guld på nya banor`;
+}
+/** Locked parts and looks that this progress has opened, by display name. */
+function openItems(p: Progress): string[] {
+  const groups: [string, { name: string; unlock?: Unlock }[]][] = [
+    ["Chassi", PARTS.chassis], ["Hjul", PARTS.wheels], ["Motor", PARTS.engines], ["Raket", PARTS.boosters], ["Vinge", PARTS.wings],
+    ["Färg", STYLE.paints], ["Dekal", STYLE.decals], ["Fälg", STYLE.rims], ["Takprydnad", STYLE.toppers], ["Underljus", STYLE.glows],
+  ];
+  return groups.flatMap(([label, list]) => list.filter((x) => x.unlock && isOpen(p, x.unlock)).map((x) => `${label}: ${x.name}`));
+}
+
 export function unlocks(p: Progress) {
   const extras: ExtraId[] = [];
   if (p.finished.includes("moln")) extras.push("trim");
@@ -146,15 +169,8 @@ export function unlocks(p: Progress) {
     const i = chain.indexOf(t);
     return i === 0 || p.finished.includes(chain[i - 1]!.id);
   }).map((t) => t.id);
-  const rims = ["std"];
-  if (p.missions.includes("clean")) rims.push("#FFB52E");
-  if (p.missions.includes("ice")) rims.push("#B5F8FF");
-  if (p.missions.includes("power")) rims.push("#EA72FF");
-  const decals = ["07", "volt"];
-  if (p.secrets.includes("moln")) decals.push("wing");
-  if (p.secrets.includes("is")) decals.push("snow");
-  if (p.secrets.includes("natt")) decals.push("bolt");
-  return { extras, tracks, rims, decals };
+  const open = (list: Look[]) => list.filter((x) => isOpen(p, x.unlock)).map((x) => x.id);
+  return { extras, tracks, rims: open(STYLE.rims), decals: open(STYLE.decals), items: openItems(p) };
 }
 
 export function medalFor(timeMs: number, track: Track): Medal {
