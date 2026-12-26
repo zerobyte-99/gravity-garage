@@ -4,7 +4,7 @@ const KEYS: Record<string, Command> = {
   ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowDown: "brake", KeyS: "brake",
   ArrowUp: "boost", KeyW: "boost", Space: "boost",
 };
-/** In the helicopter up and down change height, so braking moves to Shift or B. */
+/** In the air up and down change height, so braking moves to Shift or B. */
 const AIR_KEYS: Record<string, Command> = {
   ...KEYS, ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ShiftLeft: "brake", ShiftRight: "brake", KeyB: "brake",
 };

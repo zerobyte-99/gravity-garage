@@ -8,6 +8,7 @@ import { PAINTS, type Build } from "../game/rules.ts";
 import { sideDecal } from "./decals.ts";
 import { extraModel, topperModel, underglow } from "./extras.ts";
 import { buildHeli } from "./heli.ts";
+import { buildPlane } from "./plane.ts";
 import { amber, batch, beam, box, cyl, discard, glowMaterial, group, gun, ice, paintMaterial, rod } from "./kit.ts";
 import { engine, rocket, shell, wheelModel, wing } from "./parts.ts";
 
@@ -28,7 +29,7 @@ export interface CarModel {
   rocketPart: T.Group;
   extraPart: T.Group | null;
   /** Spinning rotors; only helicopters have them. */
-  rotors?: { part: T.Group; axis: "y" | "z"; rate: number }[];
+  rotors?: { part: T.Group; axis: "x" | "y" | "z"; rate: number }[];
   radius: number;
   bodyRest: number;
   setDamage(wingLost: boolean, coverLost: boolean): void;
@@ -48,6 +49,7 @@ export const MOUNTS = {
 
 export function buildCar(build: Build): CarModel {
   if (build.vehicle === "heli") return buildHeli(build);
+  if (build.vehicle === "plane") return buildPlane(build);
   const c = index(PARTS.chassis, build.chassis);
   const w = index(PARTS.wheels, build.wheels);
   const e = index(PARTS.engines, build.engine);

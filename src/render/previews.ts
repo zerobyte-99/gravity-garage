@@ -69,8 +69,19 @@ export function partPreview(groupName: Group, id: string, paint: number): string
       };
     });
   }
-  if (groupName === "heliBody") {
-    const look: Build = { ...defaultBuild(), vehicle: "heli", paint, [groupName]: id };
+  if (groupName === "planeWing") {
+    return shoot(`planewing-${id}-${paint}`, 266, 152, [-4, 6, 6], (p) => {
+      const car = buildCar({ ...defaultBuild(), vehicle: "plane", planeWing: id, paint });
+      p.add(car.wingPart);
+      return () => {
+        car.wingPart.removeFromParent();
+        discard(p);
+        car.dispose();
+      };
+    });
+  }
+  if (groupName === "heliBody" || groupName === "planeBody") {
+    const look: Build = { ...defaultBuild(), vehicle: groupName === "heliBody" ? "heli" : "plane", paint, [groupName]: id };
     return carPreview(look);
   }
   const k = OPTIONS[groupName].findIndex((p) => p.id === id);

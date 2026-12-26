@@ -1,4 +1,5 @@
 /** One renderer and one scene: the garage turntable and the currently loaded world. */
+import type { Level } from "../game/level.ts";
 import * as T from "three";
 import { worldOf, type Track } from "../game/content.ts";
 import type { Build } from "../game/rules.ts";
@@ -145,13 +146,13 @@ export function createStage(canvas: HTMLCanvasElement) {
     raceShadow.visible = false;
   }
 
-  function enterRace(t: Track, build: Build) {
+  function enterRace(t: Track, build: Build, level: Level = "normal") {
     leaveWorld();
     racing = true;
     track = t;
     garage.visible = false;
-    air = build.vehicle === "heli";
-    course = buildCourse(t, air);
+    air = build.vehicle !== "car";
+    course = buildCourse(t, air, level);
     scene.add(course.root);
     const theme = course.theme;
     weather = buildWeather(scene, t, Math.min(innerWidth, innerHeight) < 600);

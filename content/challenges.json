@@ -1,0 +1,19 @@
+[
+  { "id": "mal6", "name": "På väg", "text": "Gå i mål på 6 banor med bilen", "stat": "finished", "n": 6, "reward": 20 },
+  { "id": "mal12", "name": "Vägmästare", "text": "Gå i mål på 12 banor med bilen", "stat": "finished", "n": 12, "reward": 30 },
+  { "id": "mal18", "name": "Alla vägar", "text": "Gå i mål på 18 banor med bilen", "stat": "finished", "n": 18, "reward": 50 },
+  { "id": "heli3", "name": "Lättare än luft", "text": "Flyg i mål på 3 banor med helikoptern", "stat": "heli", "n": 3, "reward": 20 },
+  { "id": "heli10", "name": "Rotorproffs", "text": "Flyg i mål på 10 banor med helikoptern", "stat": "heli", "n": 10, "reward": 40 },
+  { "id": "plan3", "name": "Första flygturen", "text": "Flyg i mål på 3 banor med planet", "stat": "plane", "n": 3, "reward": 20 },
+  { "id": "plan10", "name": "Överpilot", "text": "Flyg i mål på 10 banor med planet", "stat": "plane", "n": 10, "reward": 40 },
+  { "id": "trio", "name": "Allt på en bana", "text": "Klara samma bana med bil, helikopter och plan", "stat": "trio", "n": 1, "reward": 30 },
+  { "id": "guld5", "name": "Guldjägare", "text": "Ta guld på 5 banor, valfritt fordon", "stat": "golds", "n": 5, "reward": 30 },
+  { "id": "guld15", "name": "Guldregn", "text": "Ta guld på 15 banor, valfritt fordon", "stat": "golds", "n": 15, "reward": 60 },
+  { "id": "svar1", "name": "Modig", "text": "Gå i mål på Svår", "stat": "hard", "n": 1, "reward": 20 },
+  { "id": "svar8", "name": "Stålnerver", "text": "Gå i mål på 8 banor på Svår", "stat": "hard", "n": 8, "reward": 60 },
+  { "id": "hjul5", "name": "Skattletare", "text": "Hitta 5 gömda kugghjul", "stat": "secrets", "n": 5, "reward": 30 },
+  { "id": "hjul12", "name": "Kugghjulskung", "text": "Hitta 12 gömda kugghjul", "stat": "secrets", "n": 12, "reward": 50 },
+  { "id": "uppdrag8", "name": "Uppdragstagare", "text": "Klara 8 banuppdrag", "stat": "missions", "n": 8, "reward": 40 },
+  { "id": "uppdrag15", "name": "Superagent", "text": "Klara 15 banuppdrag", "stat": "missions", "n": 15, "reward": 60 },
+  { "id": "sten300", "name": "Samlare", "text": "Samla 300 kristaller", "stat": "total", "n": 300, "reward": 40 }
+]

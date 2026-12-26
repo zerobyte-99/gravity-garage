@@ -1951,3 +1951,45 @@ body.paneled #lobbychip {
     max-width: 66vw;
   }
 }
+
+/* Three vehicles in the switch. */
+#vehicle button {
+  min-width: 44px;
+  padding: 0 8px;
+}
+button#wallet {
+  color: inherit;
+  cursor: pointer;
+}
+.levels button[aria-pressed="true"] {
+  background: var(--lime);
+  color: #0b1326;
+}
+.upgrade {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}
+.upgrade button {
+  min-height: 44px;
+  min-width: 92px;
+}
+.pips {
+  color: var(--lime);
+  letter-spacing: 2px;
+}
+.challenge {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #ffffff0d;
+}
+.challenge small {
+  color: #b4c7da;
+}
+.challenge.done {
+  border: 1px solid #d2ff3266;
+}

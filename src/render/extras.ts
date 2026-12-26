@@ -52,6 +52,17 @@ export function topperModel(p: T.Object3D, id: string, paint: T.Material): void 
       cyl(p, amber, 0.05 + Math.cos(a) * 0.34, 0.42, Math.sin(a) * 0.34, 0.01, 0.11, 0.34, "y", 6);
       cyl(p, red, 0.05 + Math.cos(a) * 0.34, 0.62, Math.sin(a) * 0.34, 0.05, 0.05, 0.08, "y", 6);
     }
+  } else if (id === "pokal") {
+    cyl(p, amber, 0.05, 0.06, 0, 0.2, 0.26, 0.12, "y", 10);
+    cyl(p, amber, 0.05, 0.22, 0, 0.06, 0.06, 0.24, "y", 8);
+    cyl(p, amber, 0.05, 0.56, 0, 0.36, 0.14, 0.44, "y", 14);
+    for (const s of [-1, 1]) rod(p, amber, [0.05, 0.7, s * 0.34], [0.05, 0.45, s * 0.5], 0.045);
+  } else if (id === "raket") {
+    rod(p, steel, [0.1, 0, 0], [0.1, 0.22, 0], 0.05);
+    cyl(p, white, 0.1, 0.62, 0, 0.19, 0.19, 0.82, "y", 12);
+    cyl(p, red, 0.1, 1.2, 0, 0.005, 0.19, 0.34, "y", 12);
+    for (const s of [-1, 1]) box(p, red, 0.1, 0.33, s * 0.25, 0.08, 0.32, 0.2, 0.01);
+    cyl(p, ice, 0.1, 0.75, 0, 0.2, 0.2, 0.1, "y", 12);
   } else if (id === "propeller") {
     rod(p, steel, [0.1, 0, 0], [0.1, 0.5, 0], 0.06);
     cyl(p, red, 0.1, 0.56, 0, 0.11, 0.14, 0.14, "y", 10);

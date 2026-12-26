@@ -1,4 +1,5 @@
 /** Family race: room setup, lobby, shared countdown, other drivers and the results board. */
+import { LEVELS } from "../game/level.ts";
 import * as T from "three";
 import { trackById } from "../game/content.ts";
 import { ERROR_TEXT, EXTRAPOLATION_MS, INTERPOLATION_MS, NAME_PATTERN, type PlayerPose, type ServerMessages } from "../game/protocol.ts";
@@ -14,6 +15,7 @@ import type { LanHooks, RunController } from "./run.ts";
 type Lobby = ServerMessages["lobby"];
 const grouped = (code: string) => code.slice(0, 3) + " " + code.slice(3);
 
+const VEHICLE_NAMES = { car: "Bil", heli: "Helikopter", plane: "Plan" };
 export function createLobby(ctx: Context, run: RunController, garage: GarageView, hooks: { garage(): void }) {
   let net: RaceClient | null = null;
   let me = "";
@@ -176,7 +178,7 @@ export function createLobby(ctx: Context, run: RunController, garage: GarageView
     if (!mine) return;
     closePanel();
     ctx.mixSeed = null;
-    void run.start({ build: mine.build, trackId: p.trackId, mixSeed: null, lan: lanHooks }).then(() => {
+    void run.start({ build: mine.build, trackId: p.trackId, mixSeed: null, level: p.level, lan: lanHooks }).then(() => {
       const others = p.builds.filter((x) => x.id !== me);
       ctx.stage.setGhosts(others);
       $("#labels").replaceChildren(...others.map((x) => el("span", { text: x.name, data: { id: x.id } })));
@@ -310,7 +312,7 @@ export function createLobby(ctx: Context, run: RunController, garage: GarageView
       note("Två till fyra enheter på samma nät. Öppna samma adress på alla."),
       el("label", { text: "Ditt namn" }, [name]),
       el("h3", { text: "Värd" }),
-      button("Skapa rum · " + (ctx.activeBuild().vehicle === "heli" ? "Helikopter · " : "") + trackName(track), () => valid() && connect("create", { name: myName.trim(), trackId: track, build: ctx.activeBuild() }), { icon: "flag", class: "option accent wide" }),
+      button("Skapa rum · " + (ctx.activeBuild().vehicle === "car" ? "" : VEHICLE_NAMES[ctx.activeBuild().vehicle] + " · ") + trackName(track), () => valid() && connect("create", { name: myName.trim(), trackId: track, level: ctx.profile.level, build: ctx.activeBuild() }), { icon: "flag", class: "option accent wide" }),
       el("h3", { text: "Gäst" }),
       el("label", { text: "Rumskod" }, [input]),
       button("Gå med", join, { icon: "players", class: "option wide" }),
@@ -335,7 +337,7 @@ export function createLobby(ctx: Context, run: RunController, garage: GarageView
     const blocked = r.players.length < 2 ? "Väntar på minst en förare till." : waiting.length ? "Väntar på " + waiting.join(", ") + "." : "";
     return [
       el("div", { class: "roomcode" }, [el("small", { text: "Rumskod" }), el("strong", { text: grouped(r.code) })]),
-      note(`${r.vehicle === "heli" ? "Helikopterrace" : "Bilrace"} på ${trackById(r.trackId).name}. ` + (r.state === "lobby" ? "Byggen låses vid start." : "Lopp pågår.")),
+      note(`${{ car: "Bilrace", heli: "Helikopterrace", plane: "Flygrace" }[r.vehicle]} på ${trackById(r.trackId).name}, ${LEVELS[r.level].name.toLowerCase()}. ` + (r.state === "lobby" ? "Byggen låses vid start. Uppgraderingar gäller inte i familjeracet." : "Lopp pågår.")),
       el("ul", { class: "drivers" }, rows),
       el("p", { class: "status bad", text: message || connection }),
       host

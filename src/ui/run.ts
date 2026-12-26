@@ -6,6 +6,8 @@ import { awardRun, type Reward } from "../game/profile.ts";
 import { missionText, PARTS_NAMES, formatDelta, formatTime, medalFor, partsOf, type Build } from "../game/rules.ts";
 import { DT, RunSim, initPhysics, type SimEvent } from "../physics/sim.ts";
 import { HeliSim } from "../physics/heli.ts";
+import { PlaneSim } from "../physics/plane.ts";
+import { LEVELS, levelTrack, type Level } from "../game/level.ts";
 import { closeDialog, closePanel, dialog, dialogOpen, type Context } from "./context.ts";
 import { $, el } from "./dom.ts";
 import { icon } from "./icons.ts";
@@ -27,6 +29,8 @@ export function createRun(ctx: Context, hooks: { garage(): void; rebuild(): void
   let sim: RunSim | HeliSim | null = null;
   let track: Track | null = null;
   let build: Build | null = null;
+  let level: Level = "normal";
+  const penalty = () => LEVELS[level].penalty;
   let lan: LanHooks | null = null;
   let state: State = "idle";
   let countdown = 0;
@@ -50,20 +54,23 @@ export function createRun(ctx: Context, hooks: { garage(): void; rebuild(): void
   };
   const elapsed = () => Math.round(Math.max(activeMs, (sim?.steps ?? 0) * DT * 1000)) + (sim?.penaltyMs ?? 0);
 
-  async function start(options: { build: Build; trackId: string; mixSeed: number | null; lan?: LanHooks }): Promise<void> {
+  async function start(options: { build: Build; trackId: string; mixSeed: number | null; level?: Level; lan?: LanHooks }): Promise<void> {
     await initPhysics();
     stop();
     build = structuredClone(options.build);
     lan = options.lan ?? null;
+    level = options.level ?? ctx.profile.level;
+    // Upgrades count alone; in a family race everyone drives the parts as they are.
+    build.tune = lan ? [0, 0, 0] : [...ctx.profile.upgrades[build.vehicle]];
     const base = trackById(options.trackId);
-    track = options.mixSeed && !lan ? mixTrack(base, options.mixSeed) : base;
+    track = levelTrack(options.mixSeed && !lan ? mixTrack(base, options.mixSeed) : base, level);
     closePanel();
     closeDialog();
     ctx.screen = "race";
     ctx.input.clear();
-    ctx.stage.enterRace(track, build);
-    const air = build.vehicle === "heli";
-    sim = air ? new HeliSim(track, build) : new RunSim(track, build);
+    ctx.stage.enterRace(track, build, level);
+    const air = build.vehicle !== "car";
+    sim = build.vehicle === "plane" ? new PlaneSim(track, build, level) : air ? new HeliSim(track, build, level) : new RunSim(track, build, undefined, level);
     ctx.input.setAir(air);
     $("#race").classList.toggle("air", air);
     $("#garage").hidden = $("#shade").hidden = true;
@@ -81,6 +88,7 @@ export function createRun(ctx: Context, hooks: { garage(): void; rebuild(): void
     shown = 0;
     sentLoaded = false;
     $("#brief").textContent = options.mixSeed && !lan ? `Mix ${options.mixSeed}` : lan ? "" : air ? "Flyg genom ringarna. Upp och ned: W och S, eller dra ratten." : `Uppdrag: ${missionText(track)}`;
+    if (track.winds?.length) $("#brief").textContent += " Se upp för sidvinden.";
     say("", 0);
     (document.activeElement as HTMLElement | null)?.blur();
   }
@@ -101,14 +109,14 @@ export function createRun(ctx: Context, hooks: { garage(): void; rebuild(): void
     sim.place(track.gates[gate - 1]!, 0);
     sim.nextGate = gate;
     sim.penaltyMs = penaltyMs;
-    sim.resets = penaltyMs / 2000;
+    sim.resets = penaltyMs / penalty();
     previous.set(sim.rotation.x, sim.rotation.y, sim.rotation.z, sim.rotation.w);
   }
 
   /** After a network break: send the server whatever it missed, newest pose first. */
   function resend(gate: number, penaltyMs: number): void {
     if (!sim || !lan) return;
-    for (let n = penaltyMs / 2000; n < sim.resets; n++) lan.event("reset", n + 1);
+    for (let n = penaltyMs / penalty(); n < sim.resets; n++) lan.event("reset", n + 1);
     lan.pose(sim);
     for (const id of sim.gems) lan.event("gem", id);
     for (let id = gate; id < sim.nextGate; id++) lan.event("gate", id);
@@ -146,7 +154,7 @@ export function createRun(ctx: Context, hooks: { garage(): void; rebuild(): void
     };
     dialog(
       "Paus",
-      build?.vehicle === "heli"
+      build && build.vehicle !== "car"
         ? "Styr med A och D, höj och sänk med W och S. Boost med mellanslag, broms med Skift. På mobil: dra ratten åt sidan och upp eller ned."
         : "Styr med pilarna eller A och D. Boost med mellanslag. Broms med S. På mobil används knapparna.",
       { label: "Fortsätt", run: resume },
@@ -179,7 +187,7 @@ export function createRun(ctx: Context, hooks: { garage(): void; rebuild(): void
       ctx.stage.course!.setCrate(e.index, false);
       ctx.stage.effects.crash(at, s.speed, false);
       ctx.stage.jolt(0.09);
-      say(build!.vehicle === "heli" ? "Pang! En ballong" : "Krasch!", 0.7);
+      say(build!.vehicle !== "car" ? "Pang! En ballong" : "Krasch!", 0.7);
     } else if (e.type === "hard") {
       ctx.stage.jolt(0.09);
       if (e.cause === "body") {
@@ -196,7 +204,7 @@ export function createRun(ctx: Context, hooks: { garage(): void; rebuild(): void
       ctx.stage.car!.setDamage(false, false);
       ctx.stage.effects.clear();
       ctx.synth.play("error");
-      say(e.reason === "ring" ? "Missade ringen! +2 s" : "Tillbaka på banan +2 s", 1.4);
+      say((e.reason === "ring" ? "Missade ringen! +" : "Tillbaka på banan +") + penalty() / 1000 + " s", 1.4);
       previous.set(s.rotation.x, s.rotation.y, s.rotation.z, s.rotation.w);
       lan?.pose(s);
       lan?.event("reset", s.resets);
@@ -240,7 +248,7 @@ export function createRun(ctx: Context, hooks: { garage(): void; rebuild(): void
       ctx.update((p) => {
         reward = awardRun(p, {
           runId, trackId: track!.id, build: build!, timeMs, penaltyMs: s.penaltyMs, gems: s.gems.size,
-          clean: s.clean.size, secret: s.secretFound, railTouched: s.railTouched, boostUsed: s.boostUsed, endedAt: Date.now(),
+          clean: s.clean.size, secret: s.secretFound, railTouched: s.railTouched, boostUsed: s.boostUsed, endedAt: Date.now(), level,
         });
       });
     say("I mål!", 1.2);
@@ -255,8 +263,8 @@ export function createRun(ctx: Context, hooks: { garage(): void; rebuild(): void
 
   function result(timeMs: number, reward: Reward | null, mix: boolean): void {
     const s = sim!;
-    const air = build!.vehicle === "heli";
-    const medal = medalFor(timeMs, track!, build!.vehicle);
+    const air = build!.vehicle !== "car";
+    const medal = medalFor(timeMs, track!, build!.vehicle, level);
     const rows: (Node | null)[] = [el("p", { class: "time", text: formatTime(timeMs) })];
     if (reward) {
       const before = reward.previousBestMs;
@@ -279,6 +287,7 @@ export function createRun(ctx: Context, hooks: { garage(): void; rebuild(): void
       for (const x of reward.unlocked.extras) news.push(`Ny del: ${PARTS_NAMES[x]}. Montera den under Mitt bygge.`);
       for (const t of reward.unlocked.tracks) news.push(`Ny bana: ${trackById(t).name}!`);
       if (reward.unlocked.items.length) news.push(`Nytt att bygga med: ${reward.unlocked.items.join(", ")}.`);
+      for (const c of reward.challenges) news.push(`Utmaning klar: ${c.name}! +${c.reward} kristaller i verkstaden.`);
       for (const text of news) rows.push(el("div", { class: "unlock", html: icon("cup") }, [el("span", { text })]));
     } else if (mix) rows.push(el("p", { class: "delta", text: "Mix räknas inte för rekord eller belöningar." }));
     const next = reward?.unlocked.tracks[0];
@@ -374,7 +383,7 @@ export function createRun(ctx: Context, hooks: { garage(): void; rebuild(): void
     );
     if (ctx.mixSeed !== null && !lan) ctx.stage.daylight(Math.min(1, Math.max(0, sim.s / track!.length)));
     if (state === "running" && partsOf(build!).wheel)
-      ctx.synth.drive({ speed: sim.speed, boost: sim.boosting, slip, electric: build!.engine === "ev", weather: track!.weather, grounded: sim.grounded > 0, air: build!.vehicle === "heli" });
+      ctx.synth.drive({ speed: sim.speed, boost: sim.boosting, slip, electric: build!.engine === "ev", weather: track!.weather, grounded: sim.grounded > 0, air: build!.vehicle === "heli", plane: build!.vehicle === "plane" });
     $("#speed").textContent = String(Math.round(sim.speed * 3.6));
     $("#clock").textContent = formatTime(state === "countdown" && !resuming ? 0 : elapsed());
     $("#progress i").style.width = Math.max(0, Math.min(100, (100 * sim.s) / track!.length)) + "%";

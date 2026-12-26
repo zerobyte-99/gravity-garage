@@ -15,7 +15,7 @@ test("sparfilen från 1.0.1 läses utan att något går förlorat", () => {
   const raw = JSON.parse(readFileSync(new URL("./fixtures/profile-1.0.1.json", import.meta.url), "utf8"));
   const p = old();
   assert.deepEqual([p.total, p.finished, p.secrets, p.missions, p.active], [raw.total, raw.finished, raw.secrets, raw.missions, raw.active]);
-  for (const i of [0, 1, 2]) assert.deepEqual(p.slots[i], { ...raw.slots[i], topper: "none", glow: "none", vehicle: "car", heliBody: "kolibri", heliRotor: "duo" });
+  for (const i of [0, 1, 2]) assert.deepEqual(p.slots[i], { ...raw.slots[i], topper: "none", glow: "none", vehicle: "car", heliBody: "kolibri", heliRotor: "duo", planeBody: "sparven", planeWing: "raka", tune: [0, 0, 0] });
   for (const id of ["moln", "is", "natt"]) assert.deepEqual(p.best[id].map((r) => r.timeMs), raw.best[id].map((r) => r.timeMs));
 });
 

@@ -1,8 +1,9 @@
 /** LAN race messages shared by client and server. */
-import type { Build } from "./rules.ts";
+import type { Build, Vehicle } from "./rules.ts";
+import type { Level } from "./level.ts";
 
-/** 2: helicopters and more tracks. An older open page must be reloaded to join. */
-export const PROTOCOL = 2;
+/** 3: planes, difficulty and more tracks. An older open page must be reloaded to join. */
+export const PROTOCOL = 3;
 export const MAX_PLAYERS = 4;
 export const MAX_ROOMS = 12;
 export const MAX_BYTES = 8 * 1024;
@@ -25,8 +26,8 @@ export interface Standing { id: string; name: string; finished: boolean; timeMs:
 
 export interface ServerMessages {
   welcome: { playerId: string; token: string; roomId: string };
-  lobby: { code: string; hostId: string; trackId: string; vehicle: "car" | "heli"; state: RoomState; players: PlayerInfo[]; notice: string | null };
-  prepare: { raceId: string; trackId: string; builds: PlayerInfo[] };
+  lobby: { code: string; hostId: string; trackId: string; vehicle: Vehicle; level: Level; state: RoomState; players: PlayerInfo[]; notice: string | null };
+  prepare: { raceId: string; trackId: string; level: Level; builds: PlayerInfo[] };
   countdown: { raceId: string; startAt: number };
   pong: { clientTime: number; serverTime: number };
   snapshot: { serverTime: number; players: PlayerPose[] };

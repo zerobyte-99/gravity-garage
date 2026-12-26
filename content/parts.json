@@ -1,480 +1,596 @@
 {
- "units": "SI",
- "chassis": [
-  {
-   "id": "sprint",
-   "name": "Sprint",
-   "kg": 480,
-   "drag": 0.49,
-   "width": 1.95,
-   "m": [
-    0,
-    0,
-    0
-   ]
-  },
-  {
-   "id": "titan",
-   "name": "Titan",
-   "kg": 590,
-   "drag": 0.54,
-   "width": 2.2,
-   "m": [
-    -1,
-    1,
-    -1
-   ]
-  },
-  {
-   "id": "pil",
-   "name": "Pil",
-   "kg": 410,
-   "drag": 0.41,
-   "width": 1.78,
-   "m": [
-    1,
-    -1,
-    0
-   ]
-  },
-  {
-   "id": "haj",
-   "name": "Haj",
-   "kg": 455,
-   "drag": 0.43,
-   "width": 1.95,
-   "m": [
-    1,
-    0,
-    0
-   ],
-   "unlock": {
-    "finish": "lava"
-   }
-  },
-  {
-   "id": "pansar",
-   "name": "Pansar",
-   "kg": 680,
-   "drag": 0.58,
-   "width": 2.3,
-   "m": [
-    -2,
-    2,
-    -1
-   ],
-   "unlock": {
-    "finish": "tempel"
-   }
-  }
- ],
- "wheels": [
-  {
-   "id": "terrain",
-   "name": "Terräng",
-   "kgEach": 24,
-   "radius": 0.72,
-   "grip": 1.0,
-   "snow": 0.85,
-   "m": [
-    0,
-    0,
-    0
-   ]
-  },
-  {
-   "id": "monster",
-   "name": "Monster",
-   "kgEach": 36,
-   "radius": 0.87,
-   "grip": 1.2,
-   "snow": 1.1,
-   "m": [
-    -1,
-    2,
-    0
-   ]
-  },
-  {
-   "id": "slick",
-   "name": "Slicks",
-   "kgEach": 18,
-   "radius": 0.64,
-   "grip": 1.05,
-   "snow": 0.59,
-   "m": [
-    1,
-    -1,
-    0
-   ]
-  },
-  {
-   "id": "spik",
-   "name": "Dubbdäck",
-   "kgEach": 30,
-   "radius": 0.74,
-   "grip": 1.1,
-   "snow": 1.3,
-   "m": [
-    0,
-    1,
-    0
-   ],
-   "unlock": {
-    "finish": "magma"
-   }
-  },
-  {
-   "id": "turbin",
-   "name": "Turbinhjul",
-   "kgEach": 22,
-   "radius": 0.76,
-   "grip": 1.12,
-   "snow": 0.9,
-   "m": [
-    1,
-    1,
-    0
-   ],
-   "unlock": {
-    "finish": "mane"
-   }
-  }
- ],
- "engines": [
-  {
-   "id": "v6",
-   "name": "V6",
-   "kg": 96,
-   "newtons": 9700,
-   "maxMs": 38,
-   "m": [
-    0,
-    0,
-    0
-   ]
-  },
-  {
-   "id": "v8",
-   "name": "V8",
-   "kg": 137,
-   "newtons": 10800,
-   "maxMs": 43,
-   "m": [
-    1,
-    0,
-    0
-   ]
-  },
-  {
-   "id": "ev",
-   "name": "Elmotor",
-   "kg": 112,
-   "newtons": 13100,
-   "maxMs": 36,
-   "m": [
-    0,
-    0,
-    1
-   ]
-  },
-  {
-   "id": "w12",
-   "name": "W12",
-   "kg": 168,
-   "newtons": 12200,
-   "maxMs": 46,
-   "m": [
-    2,
-    -1,
-    0
-   ],
-   "unlock": {
-    "gears": 2
-   }
-  },
-  {
-   "id": "fusion",
-   "name": "Fusion",
-   "kg": 84,
-   "newtons": 12600,
-   "maxMs": 42,
-   "m": [
-    1,
-    0,
-    1
-   ],
-   "unlock": {
-    "finish": "komet"
-   }
-  }
- ],
- "boosters": [
-  {
-   "id": "twin",
-   "name": "Dubbel",
-   "kg": 52,
-   "newtons": 10200,
-   "seconds": 3.1,
-   "nozzles": 2,
-   "m": [
-    0,
-    0,
-    0
-   ]
-  },
-  {
-   "id": "giant",
-   "name": "Jätte",
-   "kg": 67,
-   "newtons": 14300,
-   "seconds": 1.9,
-   "nozzles": 1,
-   "m": [
-    0,
-    0,
-    2
-   ]
-  },
-  {
-   "id": "triple",
-   "name": "Trippel",
-   "kg": 73,
-   "newtons": 8200,
-   "seconds": 4.5,
-   "nozzles": 3,
-   "m": [
-    0,
-    0,
-    -1
-   ]
-  },
-  {
-   "id": "quad",
-   "name": "Fyrling",
-   "kg": 82,
-   "newtons": 11800,
-   "seconds": 3.0,
-   "nozzles": 4,
-   "m": [
-    0,
-    0,
-    1
-   ],
-   "unlock": {
-    "finish": "lian"
-   }
-  },
-  {
-   "id": "plasma",
-   "name": "Plasma",
-   "kg": 60,
-   "newtons": 10800,
-   "seconds": 3.8,
-   "nozzles": 2,
-   "m": [
-    0,
-    0,
-    2
-   ],
-   "unlock": {
-    "missions": 3
-   }
-  }
- ],
- "wings": [
-  {
-   "id": "sport",
-   "name": "Sport",
-   "kg": 19,
-   "downforce": 0.38,
-   "m": [
-    0,
-    0,
-    0
-   ]
-  },
-  {
-   "id": "maxi",
-   "name": "Maxi",
-   "kg": 32,
-   "downforce": 0.65,
-   "m": [
-    -1,
-    1,
-    0
-   ]
-  },
-  {
-   "id": "none",
-   "name": "Utan",
-   "kg": 0,
-   "downforce": 0,
-   "m": [
-    1,
-    -1,
-    0
-   ]
-  },
-  {
-   "id": "dubbel",
-   "name": "Dubbelvinge",
-   "kg": 44,
-   "downforce": 0.85,
-   "m": [
-    -1,
-    2,
-    0
-   ],
-   "unlock": {
-    "golds": 2
-   }
-  },
-  {
-   "id": "fenor",
-   "name": "Raketfenor",
-   "kg": 14,
-   "downforce": 0.25,
-   "m": [
-    1,
-    0,
-    0
-   ],
-   "unlock": {
-    "gears": 1
-   }
-  }
- ],
- "extras": [
-  {
-   "id": "trim",
-   "name": "Balansvikt",
-   "kg": 55,
-   "unlock": "finish:moln"
-  },
-  {
-   "id": "cell",
-   "name": "Reservcell",
-   "kg": 28,
-   "unlock": "gems:24"
-  },
-  {
-   "id": "shield",
-   "name": "Stötbåge",
-   "kg": 42,
-   "unlock": "finish:is"
-  }
- ],
- "heliBodies": [
-  {
-   "id": "kolibri",
-   "name": "Kolibri",
-   "kg": 260,
-   "speed": 0,
-   "handling": 1.0,
-   "m": [
-    0,
-    0,
-    0
-   ]
-  },
-  {
-   "id": "humla",
-   "name": "Humla",
-   "kg": 330,
-   "speed": -2,
-   "handling": 1.2,
-   "m": [
-    -1,
-    2,
-    0
-   ]
-  },
-  {
-   "id": "drake",
-   "name": "Drake",
-   "kg": 300,
-   "speed": 3,
-   "handling": 0.9,
-   "m": [
-    2,
-    -1,
-    0
-   ],
-   "unlock": {
-    "flights": 3
-   }
-  },
-  {
-   "id": "ufo",
-   "name": "UFO",
-   "kg": 220,
-   "speed": 2,
-   "handling": 1.25,
-   "m": [
-    1,
-    1,
-    0
-   ],
-   "unlock": {
-    "flights": 8
-   }
-  }
- ],
- "heliRotors": [
-  {
-   "id": "duo",
-   "name": "Tvåblad",
-   "kg": 40,
-   "speed": 1,
-   "climb": 8,
-   "m": [
-    0,
-    0,
-    0
-   ]
-  },
-  {
-   "id": "kvartett",
-   "name": "Fyrblad",
-   "kg": 60,
-   "speed": 0,
-   "climb": 10,
-   "m": [
-    -1,
-    1,
-    0
-   ]
-  },
-  {
-   "id": "tandem",
-   "name": "Tandem",
-   "kg": 90,
-   "speed": -1,
-   "climb": 12,
-   "m": [
-    -1,
-    2,
-    0
-   ],
-   "unlock": {
-    "flights": 1
-   }
-  },
-  {
-   "id": "ring",
-   "name": "Ringrotor",
-   "kg": 35,
-   "speed": 3,
-   "climb": 9,
-   "m": [
-    2,
-    0,
-    0
-   ],
-   "unlock": {
-    "flights": 6
-   }
-  }
- ]
+  "units": "SI",
+  "chassis": [
+    {
+      "id": "sprint",
+      "name": "Sprint",
+      "kg": 480,
+      "drag": 0.49,
+      "width": 1.95,
+      "m": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "titan",
+      "name": "Titan",
+      "kg": 590,
+      "drag": 0.54,
+      "width": 2.2,
+      "m": [
+        -1,
+        1,
+        -1
+      ]
+    },
+    {
+      "id": "pil",
+      "name": "Pil",
+      "kg": 410,
+      "drag": 0.41,
+      "width": 1.78,
+      "m": [
+        1,
+        -1,
+        0
+      ]
+    },
+    {
+      "id": "haj",
+      "name": "Haj",
+      "kg": 455,
+      "drag": 0.43,
+      "width": 1.95,
+      "m": [
+        1,
+        0,
+        0
+      ],
+      "unlock": {
+        "finish": "lava"
+      }
+    },
+    {
+      "id": "pansar",
+      "name": "Pansar",
+      "kg": 680,
+      "drag": 0.58,
+      "width": 2.3,
+      "m": [
+        -2,
+        2,
+        -1
+      ],
+      "unlock": {
+        "finish": "tempel"
+      }
+    }
+  ],
+  "wheels": [
+    {
+      "id": "terrain",
+      "name": "Terräng",
+      "kgEach": 24,
+      "radius": 0.72,
+      "grip": 1.0,
+      "snow": 0.85,
+      "m": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "monster",
+      "name": "Monster",
+      "kgEach": 36,
+      "radius": 0.87,
+      "grip": 1.2,
+      "snow": 1.1,
+      "m": [
+        -1,
+        2,
+        0
+      ]
+    },
+    {
+      "id": "slick",
+      "name": "Slicks",
+      "kgEach": 18,
+      "radius": 0.64,
+      "grip": 1.05,
+      "snow": 0.59,
+      "m": [
+        1,
+        -1,
+        0
+      ]
+    },
+    {
+      "id": "spik",
+      "name": "Dubbdäck",
+      "kgEach": 30,
+      "radius": 0.74,
+      "grip": 1.1,
+      "snow": 1.3,
+      "m": [
+        0,
+        1,
+        0
+      ],
+      "unlock": {
+        "finish": "magma"
+      }
+    },
+    {
+      "id": "turbin",
+      "name": "Turbinhjul",
+      "kgEach": 22,
+      "radius": 0.76,
+      "grip": 1.12,
+      "snow": 0.9,
+      "m": [
+        1,
+        1,
+        0
+      ],
+      "unlock": {
+        "finish": "mane"
+      }
+    }
+  ],
+  "engines": [
+    {
+      "id": "v6",
+      "name": "V6",
+      "kg": 96,
+      "newtons": 9700,
+      "maxMs": 38,
+      "m": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "v8",
+      "name": "V8",
+      "kg": 137,
+      "newtons": 10800,
+      "maxMs": 43,
+      "m": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "ev",
+      "name": "Elmotor",
+      "kg": 112,
+      "newtons": 13100,
+      "maxMs": 36,
+      "m": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "w12",
+      "name": "W12",
+      "kg": 168,
+      "newtons": 12200,
+      "maxMs": 46,
+      "m": [
+        2,
+        -1,
+        0
+      ],
+      "unlock": {
+        "gears": 2
+      }
+    },
+    {
+      "id": "fusion",
+      "name": "Fusion",
+      "kg": 84,
+      "newtons": 12600,
+      "maxMs": 42,
+      "m": [
+        1,
+        0,
+        1
+      ],
+      "unlock": {
+        "finish": "komet"
+      }
+    }
+  ],
+  "boosters": [
+    {
+      "id": "twin",
+      "name": "Dubbel",
+      "kg": 52,
+      "newtons": 10200,
+      "seconds": 3.1,
+      "nozzles": 2,
+      "m": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "giant",
+      "name": "Jätte",
+      "kg": 67,
+      "newtons": 14300,
+      "seconds": 1.9,
+      "nozzles": 1,
+      "m": [
+        0,
+        0,
+        2
+      ]
+    },
+    {
+      "id": "triple",
+      "name": "Trippel",
+      "kg": 73,
+      "newtons": 8200,
+      "seconds": 4.5,
+      "nozzles": 3,
+      "m": [
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "id": "quad",
+      "name": "Fyrling",
+      "kg": 82,
+      "newtons": 11800,
+      "seconds": 3.0,
+      "nozzles": 4,
+      "m": [
+        0,
+        0,
+        1
+      ],
+      "unlock": {
+        "finish": "lian"
+      }
+    },
+    {
+      "id": "plasma",
+      "name": "Plasma",
+      "kg": 60,
+      "newtons": 10800,
+      "seconds": 3.8,
+      "nozzles": 2,
+      "m": [
+        0,
+        0,
+        2
+      ],
+      "unlock": {
+        "missions": 3
+      }
+    }
+  ],
+  "wings": [
+    {
+      "id": "sport",
+      "name": "Sport",
+      "kg": 19,
+      "downforce": 0.38,
+      "m": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "maxi",
+      "name": "Maxi",
+      "kg": 32,
+      "downforce": 0.65,
+      "m": [
+        -1,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "none",
+      "name": "Utan",
+      "kg": 0,
+      "downforce": 0,
+      "m": [
+        1,
+        -1,
+        0
+      ]
+    },
+    {
+      "id": "dubbel",
+      "name": "Dubbelvinge",
+      "kg": 44,
+      "downforce": 0.85,
+      "m": [
+        -1,
+        2,
+        0
+      ],
+      "unlock": {
+        "golds": 2
+      }
+    },
+    {
+      "id": "fenor",
+      "name": "Raketfenor",
+      "kg": 14,
+      "downforce": 0.25,
+      "m": [
+        1,
+        0,
+        0
+      ],
+      "unlock": {
+        "gears": 1
+      }
+    }
+  ],
+  "extras": [
+    {
+      "id": "trim",
+      "name": "Balansvikt",
+      "kg": 55,
+      "unlock": "finish:moln"
+    },
+    {
+      "id": "cell",
+      "name": "Reservcell",
+      "kg": 28,
+      "unlock": "gems:24"
+    },
+    {
+      "id": "shield",
+      "name": "Stötbåge",
+      "kg": 42,
+      "unlock": "finish:is"
+    }
+  ],
+  "heliBodies": [
+    {
+      "id": "kolibri",
+      "name": "Kolibri",
+      "kg": 260,
+      "speed": 0,
+      "handling": 1.0,
+      "m": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "humla",
+      "name": "Humla",
+      "kg": 330,
+      "speed": -2,
+      "handling": 1.2,
+      "m": [
+        -1,
+        2,
+        0
+      ]
+    },
+    {
+      "id": "drake",
+      "name": "Drake",
+      "kg": 300,
+      "speed": 3,
+      "handling": 0.9,
+      "m": [
+        2,
+        -1,
+        0
+      ],
+      "unlock": {
+        "flights": 3
+      }
+    },
+    {
+      "id": "ufo",
+      "name": "UFO",
+      "kg": 220,
+      "speed": 2,
+      "handling": 1.25,
+      "m": [
+        1,
+        1,
+        0
+      ],
+      "unlock": {
+        "flights": 8
+      }
+    }
+  ],
+  "heliRotors": [
+    {
+      "id": "duo",
+      "name": "Tvåblad",
+      "kg": 40,
+      "speed": 1,
+      "climb": 8,
+      "m": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "kvartett",
+      "name": "Fyrblad",
+      "kg": 60,
+      "speed": 0,
+      "climb": 10,
+      "m": [
+        -1,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "tandem",
+      "name": "Tandem",
+      "kg": 90,
+      "speed": -1,
+      "climb": 12,
+      "m": [
+        -1,
+        2,
+        0
+      ],
+      "unlock": {
+        "flights": 1
+      }
+    },
+    {
+      "id": "ring",
+      "name": "Ringrotor",
+      "kg": 35,
+      "speed": 3,
+      "climb": 9,
+      "m": [
+        2,
+        0,
+        0
+      ],
+      "unlock": {
+        "flights": 6
+      }
+    }
+  ],
+  "planeBodies": [
+    {
+      "id": "sparven",
+      "name": "Sparven",
+      "kg": 520,
+      "speed": 0,
+      "handling": 1.0,
+      "m": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "jetten",
+      "name": "Jetten",
+      "kg": 640,
+      "speed": 3,
+      "handling": 0.86,
+      "m": [
+        2,
+        -1,
+        0
+      ]
+    },
+    {
+      "id": "baron",
+      "name": "Röde baronen",
+      "kg": 560,
+      "speed": 1,
+      "handling": 1.05,
+      "m": [
+        1,
+        1,
+        0
+      ],
+      "unlock": {
+        "planes": 2
+      }
+    },
+    {
+      "id": "papper",
+      "name": "Pappersplanet",
+      "kg": 300,
+      "speed": -1,
+      "handling": 1.15,
+      "m": [
+        -1,
+        3,
+        0
+      ],
+      "unlock": {
+        "challenges": 4
+      }
+    }
+  ],
+  "planeWings": [
+    {
+      "id": "raka",
+      "name": "Raka",
+      "kg": 90,
+      "speed": 0,
+      "climb": 7.5,
+      "handling": 1.0,
+      "m": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "delta",
+      "name": "Delta",
+      "kg": 110,
+      "speed": 2,
+      "climb": 7,
+      "handling": 0.95,
+      "m": [
+        1,
+        -1,
+        0
+      ]
+    },
+    {
+      "id": "dubbel",
+      "name": "Dubbelvinge",
+      "kg": 130,
+      "speed": -1,
+      "climb": 8.5,
+      "handling": 1.08,
+      "m": [
+        -1,
+        1,
+        0
+      ],
+      "unlock": {
+        "planes": 4
+      }
+    },
+    {
+      "id": "drake",
+      "name": "Drakvingar",
+      "kg": 100,
+      "speed": 1,
+      "climb": 8.5,
+      "handling": 1.05,
+      "m": [
+        0,
+        1,
+        0
+      ],
+      "unlock": {
+        "challenges": 7
+      }
+    }
+  ]
 }

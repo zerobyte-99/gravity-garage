@@ -10,7 +10,7 @@ const file = new URL("../content/tracks.json", import.meta.url);
 const original = JSON.parse(readFileSync(file)).filter((t) => ["moln", "is", "natt"].includes(t.id));
 
 const RECIPES = [
-  // id, name, world, weather, length, jumps, widest, curve, sliding crates, pads, goal, unlock
+  // id, name, world, weather, length, jumps, widest, curve, sliding crates, pads, goal, unlock, { first ramp, side winds }
   ["lava", "Lavaleden", "lava", "clear", 820, 4, 26, [8.2, 0.027, -3.2, 0.047], 0, 2, { kind: "noreset", n: 0 }],
   ["magma", "Magmasprånget", "lava", "clear", 900, 4, 30, [8.6, 0.029, -3, 0.05], 2, 2, { kind: "clean", n: 4 }],
   ["tempel", "Tempelstigen", "djungel", "rain", 940, 5, 27, [9, 0.024, -3.6, 0.044], 2, 3, { kind: "gems", n: 16 }],
@@ -20,17 +20,24 @@ const RECIPES = [
   ["glodkarna", "Glödkärnan", "lava", "clear", 1080, 6, 30, [9.2, 0.03, -3, 0.052], 5, 3, { kind: "noreset", n: 0 }, { kind: "gears", n: 3 }],
   ["vral", "Djungelvrålet", "djungel", "rain", 1180, 6, 31, [9.6, 0.026, -3.6, 0.047], 6, 4, { kind: "gems", n: 20 }, { kind: "missions", n: 4 }],
   ["galax", "Galaxfinalen", "rymd", "clear", 1320, 7, 32, [9.8, 0.027, -3.4, 0.048], 7, 5, { kind: "clean", n: 6 }, { kind: "golds", n: 4 }],
+  // Desert and candy land. They continue the chain after Kometslingan, have side winds and bend the other way.
+  ["dyn", "Dynstigen", "oken", "clear", 1020, 4, 28, [-11, 0.022, 3.4, 0.052], 1, 3, { kind: "clean", n: 4 }, undefined, { first: 210, winds: [[330, 420, 2.5], [640, 730, -2.5]] }],
+  ["storm", "Sandstormen", "oken", "clear", 1120, 5, 29, [-9, 0.031, 3.8, 0.044], 3, 3, { kind: "noreset", n: 0 }, undefined, { first: 170, winds: [[90, 160, -3.5], [380, 470, 3.5], [610, 700, -4], [850, 950, 4]] }],
+  ["oas", "Oasrakan", "oken", "clear", 1240, 6, 31, [-13, 0.019, 2.8, 0.057], 4, 5, { kind: "boost", n: 3 }, undefined, { first: 150, winds: [[470, 560, -3], [900, 990, 3]] }],
+  ["klubba", "Klubbvägen", "godis", "clear", 1160, 6, 30, [-8, 0.031, 2.6, 0.055], 5, 4, { kind: "gems", n: 18 }, undefined, { first: 190, winds: [[520, 600, 3]] }],
+  ["socker", "Sockerstormen", "godis", "snow", 1260, 7, 31, [-10, 0.029, 4, 0.047], 6, 4, { kind: "secret", n: 1 }, undefined, { first: 160, winds: [[260, 330, 3.5], [560, 650, -3.5], [930, 1020, 4]] }],
+  ["regnbage", "Regnbågsfinalen", "godis", "rain", 1420, 8, 32, [-12, 0.027, 3.6, 0.054], 8, 6, { kind: "clean", n: 7 }, undefined, { first: 180, winds: [[300, 390, -4], [680, 770, 4], [1080, 1180, -4]] }],
 ];
 
-const MOVED = { vral: 355 };
+const MOVED = { vral: 355, dyn: 828, oas: 1064, socker: 1119 };
 
-function make([id, name, world, weather, length, jumps, widest, curve, sliders, pads, goal, unlock], n) {
+function make([id, name, world, weather, length, jumps, widest, curve, sliders, pads, goal, unlock, { first = 130, winds } = {}], n) {
   const rnd = xorshift32(7919 * (n + 1) + 13);
   const pick = (a, b) => a + (rnd() % (b - a + 1));
   const lane = () => [-5, 0, 5][rnd() % 3];
-  const span = (length - 130 - 120) / jumps;
+  const span = (length - first - 120) / jumps;
   const gaps = Array.from({ length: jumps }, (_, i) => {
-    const a = 130 + Math.round(i * span) + pick(0, 8);
+    const a = first + Math.round(i * span) + pick(0, 8);
     return [a, a + pick(22, widest)];
   });
   const gates = [40];
@@ -85,12 +92,12 @@ function make([id, name, world, weather, length, jumps, widest, curve, sliders, 
   crates.sort((a, b) => a[0] - b[0]);
   return {
     id, name, world, length, gaps, gates, crates, gems, secret, pads: pad, movers, sky: world, weather, curve,
-    medalSeconds: [0, 0, 0], mission: id, goal, ...(unlock ? { unlock } : {}),
+    medalSeconds: [0, 0, 0], mission: id, goal, ...(unlock ? { unlock } : {}), ...(winds ? { winds } : {}),
   };
 }
 
 const previous = Object.fromEntries(JSON.parse(readFileSync(file)).map((t) => [t.id, t]));
 // Medal times are measured afterwards, so a new run keeps the ones already there.
-const made = RECIPES.map(make).map((t) => ({ ...t, medalSeconds: previous[t.id]?.medalSeconds ?? t.medalSeconds, heliSeconds: previous[t.id]?.heliSeconds ?? [0, 0, 0] }));
-writeFileSync(file, JSON.stringify([...original, ...made], null, 2) + "\n");
+const made = RECIPES.map(make).map((t) => ({ ...t, medalSeconds: previous[t.id]?.medalSeconds ?? t.medalSeconds, heliSeconds: previous[t.id]?.heliSeconds ?? [0, 0, 0], planeSeconds: previous[t.id]?.planeSeconds ?? [0, 0, 0] }));
+writeFileSync(file, JSON.stringify([...original.map((t) => ({ ...t, planeSeconds: t.planeSeconds ?? [0, 0, 0] })), ...made], null, 2) + "\n");
 for (const t of made) console.log(t.id, t.length, "jumps", t.gaps.length, "gates", t.gates.length, "crates", t.crates.length, "sliders", t.movers.length, "pads", t.pads.length, "gems", t.gems.length, "secret", t.secret.join());

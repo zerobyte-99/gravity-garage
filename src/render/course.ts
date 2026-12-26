@@ -1,6 +1,7 @@
 /** Builds one world from the shared track data. Only the selected course exists at a time. */
 import * as T from "three";
 import { onIce, type Track } from "../game/content.ts";
+import type { Level } from "../game/level.ts";
 import { RAMP_LENGTH, centerX, cratesAt, edgeAt, gapAt, gearPosition, roadHeight, secretSide, segments, slopeX } from "../game/track.ts";
 import { textDecal } from "./decals.ts";
 import { airBalloons, airGems, ringRadius, ringsOf } from "../game/air.ts";
@@ -72,7 +73,7 @@ const iceSheet = std(0x9fe8ff, 0.55, 0.08);
 // Softer on the road, so the sheen reads as ice and not as a lamp.
 const icePatch = std(0x6fb0d8, 0.1, 0.7);
 
-export function buildCourse(t: Track, air = false): Course {
+export function buildCourse(t: Track, air = false, level: Level = "normal"): Course {
   const theme = THEMES[t.world] ?? THEMES.moln!;
   const root = new T.Group();
   const chunks = new Map<number, T.Group>();
@@ -220,12 +221,27 @@ export function buildCourse(t: Track, air = false): Course {
     for (let j = 0; j < 3; j++) for (const i of [-1, 1]) box(f, lime, i * 0.72, 0.045, 1.3 - j * 1.3, 1.7, 0.03, 0.42).rotation.y = -i * 0.6;
   }
 
+  // Side wind: rows of arrows that point the way it pushes, on the road or floating beside the air course.
+  for (const [a, b, push] of t.winds ?? []) {
+    const side = Math.sign(push);
+    for (let s = a + 4; s < b; s += 12) {
+      if (gapAt(t, s) >= 0) continue;
+      const spots = air ? [[-11 * side, 6], [-11 * side, 10]] : [[-4, 0.05], [1, 0.05]];
+      for (const [x, lift] of spots) {
+        const f = frame(s, (roadHeight(t, s) ?? 0) + lift!);
+        f.translateX(x!);
+        for (const k of [0, 1.5])
+          for (const i of [-1, 1]) box(f, white, k * side, 0, i * 0.45, 1.25, 0.035, 0.2).rotation.y = i * side * 0.65;
+      }
+    }
+  }
+
   // In the air the checkpoints are rings; the next one lights up.
   const rings = (air ? ringsOf(t) : []).map((spot, i, all) => {
     const g = group(chunk(spot.s), centerX(t, spot.s) + spot.x, spot.y, -spot.s);
     g.rotation.y = -Math.atan(slopeX(t, spot.s));
     const last = i === all.length - 1;
-    const radius = last ? 3.6 : ringRadius(t) + 0.35;
+    const radius = last ? 3.6 : ringRadius(t, level) + 0.35;
     const hoop = mesh(g, new T.TorusGeometry(radius, 0.24, 8, 36), i ? theme.glow2 : lime, 0, 0, 0);
     mesh(g, new T.TorusGeometry(radius + 0.34, 0.09, 6, 36), white, 0, 0, 0);
     if (last) mesh(g, new T.PlaneGeometry(6, 1.5), textDecal("MÅL", "#d2ff32", 1024, 256), 0, radius + 1.3, 0);

@@ -1,12 +1,13 @@
 /** The flight version of a track: rings for gates, crystals in the air and balloons to dodge. */
 import type { Point, Track } from "./content.ts";
+import { LEVELS, type Level } from "./level.ts";
 import { cratesAt, roadHeight } from "./track.ts";
 
 export const FLOOR = 1.3;
 export const CEILING = 13.5;
 export const SIDE = 9.5;
 /** How far from a ring's centre still counts as flying through it. Longer tracks have tighter rings. */
-export const ringRadius = (t: Track): number => +Math.max(2.4, Math.min(3, 3 - (t.length - 560) / 900)).toFixed(2);
+export const ringRadius = (t: Track, level: Level = "normal"): number => +(Math.max(2.4, Math.min(3, 3 - (t.length - 560) / 900)) * LEVELS[level].ring).toFixed(2);
 
 export interface Spot { s: number; x: number; y: number }
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));

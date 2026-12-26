@@ -1,17 +1,20 @@
 /** Garage screen: parts, paint, builds, mounting and the choice of course. */
 import { PARTS, STYLE, TRACKS, trackById, worldOf, type Look } from "../game/content.ts";
 import { newSeed } from "../game/mix.ts";
+import { LEVELS, LEVEL_IDS } from "../game/level.ts";
+import { CHALLENGES, UPGRADE_COST, UPGRADE_NAMES, balance, statOf } from "../game/challenges.ts";
 import {
   EXTRA_HINTS, GROUPS, OPTIONS, PAINTS, PAINT_NAMES, 
   boostSeconds, defaultBuild, formatTime, massOf, meters, partsOf, unlocks, type Build, type ExtraId, type Group,
- lockText, missionText, isOpen, unlockHint, groupsOf, heliPartsOf, recordKey, type Vehicle,
+ lockText, medalTimes, MAX_TUNE, missionText, isOpen, unlockHint, groupsOf, heliPartsOf, recordKey, type Vehicle,
 } from "../game/rules.ts";
+import { planeFlight } from "../physics/plane.ts";
 import { carPreview, extraPreview, partPreview } from "../render/previews.ts";
 import { closePanel, dialog, note, openPanel, panelTitle, trackName, type Context } from "./context.ts";
 import { $, all, button, el, image } from "./dom.ts";
 import { icon } from "./icons.ts";
 
-const GROUP_NAMES: Record<Group, string> = { chassis: "Chassi", wheels: "Hjul", engine: "Motor", booster: "Raket", wing: "Vinge", heliBody: "Kropp", heliRotor: "Rotor" };
+const GROUP_NAMES: Record<Group, string> = { chassis: "Chassi", wheels: "Hjul", engine: "Motor", booster: "Raket", wing: "Vinge", heliBody: "Kropp", heliRotor: "Rotor", planeBody: "Kropp", planeWing: "Vingar" };
 const HINTS: Record<string, string> = {
   sprint: "Lätt och snabb", titan: "Tål en smäll till", pil: "Smal och kvick", terrain: "Bra överallt",
   monster: "Bäst på snö", slick: "Rullar lättast", v6: "Jämn kraft", v8: "Högst toppfart", ev: "Snabbast start",
@@ -72,7 +75,7 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
         );
       }
     }
-    const air = build.vehicle === "heli";
+    const air = build.vehicle !== "car";
     all("#stats .stat").forEach((s, i) => {
       if (i === 1) s.querySelector("div")!.childNodes[1]!.textContent = air ? "Styrning" : "Grepp";
       s.querySelector("b")!.textContent = values[i] + "/10";
@@ -105,8 +108,8 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
       card.title = name;
       card.setAttribute("aria-label", `${GROUP_NAMES[group]}: ${name}. Byt del.`);
     });
-    $("#total").textContent = String(ctx.profile.total);
-    $("#routename").textContent = trackName(ctx.trackId) + (ctx.mixSeed ? " · Mix " + ctx.mixSeed : "");
+    $("#total").textContent = String(balance(ctx.profile));
+    $("#routename").textContent = trackName(ctx.trackId) + (ctx.profile.level === "normal" ? "" : " · " + LEVELS[ctx.profile.level].name) + (ctx.mixSeed ? " · Mix " + ctx.mixSeed : "");
     $("#start").firstChild!.textContent = air ? "Flyg " : "Provkör ";
     if (choosing !== null) showChooser(choosing);
   }
@@ -122,7 +125,11 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
     const h = heliPartsOf(b);
     return `${massOf(b)} kg · fart ${Math.round((29 + h.body.speed + h.rotor.speed) * 3.6)} km/h · stiger ${h.rotor.climb} m/s · boost ${number(boostSeconds(b))} s`;
   };
-  const facts = (b: Build) => b.vehicle === "heli" ? heliFacts(b) :
+  const planeFacts = (b: Build) => {
+    const f = planeFlight({ ...b, tune: ctx.profile.upgrades.plane });
+    return `${massOf(b)} kg · fart ${Math.round(f.cruise * 3.6)} km/h · stiger ${number(f.climb)} m/s · boost ${number(boostSeconds(b))} s`;
+  };
+  const facts = (b: Build) => b.vehicle === "heli" ? heliFacts(b) : b.vehicle === "plane" ? planeFacts(b) :
     `${massOf(b)} kg · motor ${kmh(b)} km/h · boost ${number(boostSeconds(b))} s · grepp ${number(gripOn(b), 2)} på ${surface()}`;
 
   function showChooser(i: number | null): void {
@@ -327,7 +334,7 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
         }, { icon: "close" }),
         button("Ångra", undoLast, { icon: "undo" }),
       ]),
-      ] : [el("p", { class: "status", text: "Helikoptern har dekal, takprydnad och underljus." })]),
+      ] : [el("p", { class: "status", text: (build.vehicle === "plane" ? "Planet" : "Helikoptern") + " har dekal, takprydnad och underljus." })]),
       ...looks("Dekal", STYLE.decals, "decal"),
       ...(car ? looks("Fälgfärg", STYLE.rims, "rim") : []),
       ...looks("Takprydnad", STYLE.toppers, "topper"),
@@ -428,12 +435,13 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
   function openTracks(): void {
     showChooser(null);
     const open = unlocks(ctx.profile).tracks;
+    const level = ctx.profile.level;
     const cards = TRACKS.map((t, i) => {
       const unlocked = open.includes(t.id);
-      const air = ctx.activeBuild().vehicle === "heli";
-      const best = ctx.profile.best[recordKey(t.id, ctx.activeBuild().vehicle)]?.[0];
+      const air = ctx.activeBuild().vehicle !== "car";
+      const best = ctx.profile.best[recordKey(t.id, ctx.activeBuild().vehicle, level)]?.[0];
       const chosen = ctx.trackId === t.id;
-      const times = air ? t.heliSeconds : t.medalSeconds;
+      const times = medalTimes(t, ctx.activeBuild().vehicle, level);
       const b = el("button", { class: "course" + (chosen ? " sel" : ""), pressed: chosen, disabled: !unlocked, data: { track: t.id } }, [
         el("span", { class: "art" }),
         el("b", { text: t.name }),
@@ -459,6 +467,15 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
     });
     const canMix = ctx.profile.finished.includes(ctx.trackId);
     openPanel("Välj bana", [
+      el("div", { class: "row wide levels", label: "Svårighetsgrad" }, LEVEL_IDS.map((id) =>
+        button(LEVELS[id].name, () => {
+          ctx.update((p) => (p.level = id));
+          ctx.synth.play("select");
+          refresh();
+          openTracks();
+        }, { pressed: level === id }),
+      )),
+      note(LEVELS[level].text + " Varje nivå har egna rekord."),
       ...cards,
       el("div", { class: "row wide" }, [
         button("Standard", () => {
@@ -476,6 +493,47 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
       ]),
       note(ctx.mixSeed ? `Mix ${ctx.mixSeed}: nya platser för lådor och kristaller. Inga rekord eller belöningar.` : canMix ? "Standard räknas för rekord och belöningar." : "Mix öppnas när du gått i mål här."),
       button("Familjerace", () => hooks.family(), { icon: "players", class: "option accent wide" }),
+    ]);
+  }
+
+  /* ---------- Workshop: upgrades and challenges ---------- */
+  function openWorkshop(): void {
+    showChooser(null);
+    const vehicle = ctx.activeBuild().vehicle;
+    const tune = ctx.profile.upgrades[vehicle];
+    const funds = balance(ctx.profile);
+    const upgrades = UPGRADE_NAMES[vehicle].map((name, i) => {
+      const at = tune[i]!;
+      const cost = UPGRADE_COST[at];
+      const b = button(cost === undefined ? "Max" : `Köp · ${cost}`, () => {
+        if (cost === undefined || balance(ctx.profile) < cost) {
+          ctx.synth.play("error");
+          return status(cost === undefined ? "Redan max." : `Det fattas ${cost - balance(ctx.profile)} kristaller.`, true);
+        }
+        ctx.update((p) => (p.upgrades[vehicle][i] = at + 1));
+        ctx.synth.play("mount");
+        refresh();
+        openWorkshop();
+      }, { class: "option" + (cost !== undefined && funds >= cost ? " accent" : ""), label: `${name}, nivå ${at} av ${MAX_TUNE}` });
+      return el("div", { class: "upgrade" }, [el("span", { text: name }), el("span", { class: "pips", text: "●".repeat(at) + "○".repeat(MAX_TUNE - at) }), b]);
+    });
+    const challenges = CHALLENGES.map((c) => {
+      const done = ctx.profile.claimed.includes(c.id);
+      const have = Math.min(c.n, statOf(ctx.profile, c.stat));
+      return el("div", { class: "challenge" + (done ? " done" : "") }, [
+        el("b", { text: (done ? "✓ " : "") + c.name }),
+        el("small", { text: c.text }),
+        el("small", { text: done ? `Klar · +${c.reward} kristaller` : `${have}/${c.n} · ger ${c.reward} kristaller` }),
+      ]);
+    });
+    openPanel("Verkstaden", [
+      el("p", { class: "facts", text: `${funds} kristaller att handla för` }),
+      el("p", { class: "status" }),
+      el("h3", { text: "Uppgradera " + ({ car: "bilen", heli: "helikoptern", plane: "planet" })[vehicle] }),
+      ...upgrades,
+      note("Byt fordon för att uppgradera de andra. Uppgraderingar gäller inte i familjeracet."),
+      el("h3", { text: `Utmaningar ${ctx.profile.claimed.length}/${CHALLENGES.length}` }),
+      ...challenges,
     ]);
   }
 
@@ -529,6 +587,7 @@ export function createGarage(ctx: Context, hooks: { start(): void; family(): voi
     }),
   );
   $("#builds").addEventListener("click", () => openBuilds());
+  $("#wallet").addEventListener("click", () => openWorkshop());
   $("#route").addEventListener("click", () => openTracks());
   $("#family").addEventListener("click", () => hooks.family());
   $("#start").addEventListener("click", () => hooks.start());

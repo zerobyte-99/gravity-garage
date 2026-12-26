@@ -5,12 +5,12 @@ import { makeServer } from "../server/index.mjs";
 import R from "@dimforge/rapier3d-compat";
 import courses from "../content/tracks.json" with { type: "json" };
 import parts from "../content/parts.json" with { type: "json" };
-test("12 banor i 6 världar med giltiga banobjekt; de tre första är oförändrade", () => {
-  assert.equal(courses.length, 12);
+test("18 banor i 8 världar med giltiga banobjekt; de tre första är oförändrade", () => {
+  assert.equal(courses.length, 18);
   assert.deepEqual(courses.slice(0, 3).map((t) => [t.id, t.length, t.gems.length, t.crates.length, t.gaps.length]), [["moln", 560, 17, 10, 3], ["is", 640, 17, 10, 3], ["natt", 720, 17, 10, 3]]);
   assert.equal(new Set(courses.map((t) => t.id)).size, courses.length);
   assert.equal(new Set(courses.map((t) => t.mission)).size, courses.length, "varje bana har ett eget uppdrag");
-  assert.equal(new Set(courses.map((t) => t.world)).size, 6);
+  assert.equal(new Set(courses.map((t) => t.world)).size, 8);
   for (const t of courses) {
     assert.equal(t.gates.at(-1), t.length);
     assert.deepEqual(t.gates, [...t.gates].sort((a, b) => a - b));

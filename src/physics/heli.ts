@@ -1,13 +1,18 @@
+/** How one aircraft flies. */
+export interface Flight {
+  cruise: number; boost: number; slow: number;
+  /** Sideways top speed and how quickly it changes, then the same for height, and the bank angle factor. */
+  sway: number; swayRate: number; climb: number; climbRate: number; bank: number;
+}
 /** Arcade helicopter at 60 Hz. Same outward shape as RunSim, so the race screen and server treat them alike. */
 import type { Track } from "../game/content.ts";
 import { CEILING, FLOOR, SIDE, airBalloons, airGems, groundAt, lineAt, lineHeight, ringRadius, ringsOf, type Spot } from "../game/air.ts";
 import { boostSeconds, heliPartsOf, type Build } from "../game/rules.ts";
+import { LEVELS, type Level } from "../game/level.ts";
+import { windAt } from "../game/content.ts";
 import { centerX, slopeX } from "../game/track.ts";
 import { DT, type Input, type Quat, type SimEvent, type Vec } from "./sim.ts";
 
-const CRUISE = 29;
-const BOOST_EXTRA = 12;
-const SLOW = 13;
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 /** Quaternion from yaw, then pitch, then roll. */
 function attitude(yaw: number, pitch: number, roll: number): Quat {
@@ -20,9 +25,19 @@ function attitude(yaw: number, pitch: number, roll: number): Quat {
   };
 }
 
+function heliFlight(build: Build): Flight {
+  const h = heliPartsOf(build);
+  return {
+    cruise: 29 + h.body.speed + h.rotor.speed + 0.7 * build.tune[0], boost: 12, slow: 13,
+    sway: 11 * h.body.handling * (1 + 0.05 * build.tune[1]), swayRate: 34 * Math.max(1, h.body.handling) * (1 + 0.1 * build.tune[1]), climb: h.rotor.climb * (1 + 0.04 * build.tune[1]), climbRate: 40 * (1 + 0.1 * build.tune[1]), bank: 0.035,
+  };
+}
+
 export class HeliSim {
   readonly track: Track;
   readonly build: Build;
+  readonly level: Level;
+  protected flight: Flight;
   steps = 0;
   penaltyMs = 0;
   fuel = 1;
@@ -61,9 +76,11 @@ export class HeliSim {
   private rings: Spot[];
   private gemSpots: Spot[];
 
-  constructor(track: Track, build: Build) {
+  constructor(track: Track, build: Build, level: Level = "normal", flight: Flight = heliFlight(build)) {
     this.track = track;
     this.build = build;
+    this.level = level;
+    this.flight = flight;
     this.rings = ringsOf(track);
     this.gemSpots = airGems(track);
     this.place(0, 0);
@@ -94,7 +111,7 @@ export class HeliSim {
     this.position = { x: centerX(this.track, this.s) + this.lateral, y, z: -this.s };
     const yaw = -Math.atan(slopeX(this.track, this.s)) - this.sway * 0.02;
     this.steerAngle = this.steer * 0.35;
-    this.rotation = attitude(yaw, -clamp(this.pace / 260, 0, 0.16) + this.climb * 0.012, -this.sway * 0.035);
+    this.rotation = attitude(yaw, -clamp(this.pace / 260, 0, 0.16) + this.climb * 0.012, -this.sway * this.flight.bank);
   }
 
   step(input: Input): SimEvent[] {
@@ -103,7 +120,7 @@ export class HeliSim {
     this.steps++;
     this.prevPosition = this.position;
     this.prevRotation = this.rotation;
-    const parts = heliPartsOf(this.build);
+    const f = this.flight;
 
     const wantBoost = input.boost && !input.brake;
     if (this.emptyLock && !input.boost && this.fuel >= 0.1) this.emptyLock = false;
@@ -118,19 +135,19 @@ export class HeliSim {
       }
     } else {
       this.idleBoost += DT;
-      if (this.idleBoost >= 0.5) this.fuel = Math.min(1, this.fuel + 0.14 * DT);
+      if (this.idleBoost >= 0.5) this.fuel = Math.min(1, this.fuel + 0.14 * LEVELS[this.level].refill * DT);
     }
 
     // It flies forward by itself; boost and brake change how fast.
-    const target = input.brake ? SLOW : CRUISE + parts.body.speed + parts.rotor.speed + (this.boosting ? BOOST_EXTRA : 0);
+    const target = input.brake ? f.slow : f.cruise + (this.boosting ? f.boost : 0);
     this.pace += clamp(target - this.pace, -26 * DT, (this.boosting ? 22 : 13) * DT);
     const want = clamp(input.steer, -1, 1);
     this.steer += clamp(want - this.steer, -DT * 7, DT * 7);
-    this.sway += clamp(want * 11 * parts.body.handling - this.sway, -34 * DT, 34 * DT);
-    this.climb += clamp(clamp(input.lift ?? 0, -1, 1) * parts.rotor.climb - this.climb, -40 * DT, 40 * DT);
+    this.sway += clamp(want * f.sway - this.sway, -f.swayRate * DT, f.swayRate * DT);
+    this.climb += clamp(clamp(input.lift ?? 0, -1, 1) * f.climb - this.climb, -f.climbRate * DT, f.climbRate * DT);
 
     this.s += this.pace * DT;
-    this.lateral += this.sway * DT;
+    this.lateral += (this.sway + windAt(this.track, this.s)) * DT;
     if (Math.abs(this.lateral) > SIDE) {
       this.lateral = clamp(this.lateral, -SIDE, SIDE);
       this.sway = 0;
@@ -160,7 +177,7 @@ export class HeliSim {
     airBalloons(this.track, this.steps * DT).forEach((b, index) => {
       if (this.crates.has(index) || !this.touches(b, 2.2, 1.9, 1.7)) return;
       this.crates.add(index);
-      this.pace *= 0.6;
+      this.pace *= LEVELS[this.level].airKeep;
       events.push({ type: "crate", index });
     });
   }
@@ -169,7 +186,7 @@ export class HeliSim {
     const ring = this.rings[this.nextGate];
     if (!ring || -this.prevPosition.z >= ring.s || this.s < ring.s) return;
     const last = this.nextGate === this.rings.length - 1;
-    if (!last && Math.hypot(this.lateral - ring.x, this.position.y - ring.y) > ringRadius(this.track)) {
+    if (!last && Math.hypot(this.lateral - ring.x, this.position.y - ring.y) > ringRadius(this.track, this.level)) {
       events.push(...this.back("ring"));
       return;
     }
@@ -187,7 +204,7 @@ export class HeliSim {
     const previous = this.nextGate > 0 ? this.rings[this.nextGate - 1]!.s : 0;
     // Never forwards: a reset must not save time, and the race server rejects jumps ahead.
     this.place(Math.min(this.s, Math.max(previous, this.rings[this.nextGate]!.s - 42)), 18);
-    this.penaltyMs += 2000;
+    this.penaltyMs += LEVELS[this.level].penalty;
     this.resets++;
     this.fuel = Math.max(0.5, this.fuel);
     this.emptyLock = false;

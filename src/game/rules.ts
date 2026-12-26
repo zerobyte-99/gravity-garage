@@ -1,19 +1,28 @@
 /** Game rules: builds, meters, unlocks and results. No DOM, no GPU. */
 import { PARTS, STYLE, TRACKS, type Look, type Track, type Unlock } from "./content.ts";
+import { LEVELS, LEVEL_IDS, asLevel, type Level } from "./level.ts";
 
 export type Mount = "low" | "high";
 export type ExtraId = "trim" | "cell" | "shield";
 export interface ExtraSlot { id: ExtraId; end: "front" | "rear" }
-export type Vehicle = "car" | "heli";
+export type Vehicle = "car" | "heli" | "plane";
+export const VEHICLES: readonly Vehicle[] = ["car", "heli", "plane"];
+export const asVehicle = (v: unknown): Vehicle => (v === "heli" || v === "plane" ? v : "car");
+export const isAir = (b: { vehicle: Vehicle }): boolean => b.vehicle !== "car";
+/** Bought upgrade levels 0-3: power, handling, boost. */
+export type Tune = [number, number, number];
+export const MAX_TUNE = 3;
+export const asTune = (v: unknown): Tune =>
+  [0, 1, 2].map((i) => (Array.isArray(v) && Number.isInteger(v[i]) ? Math.max(0, Math.min(MAX_TUNE, v[i] as number)) : 0)) as Tune;
 export interface Build {
-  vehicle: Vehicle; heliBody: string; heliRotor: string;
+  vehicle: Vehicle; heliBody: string; heliRotor: string; planeBody: string; planeWing: string; tune: Tune;
   name: string; chassis: string; wheels: string; engine: string; booster: string; wing: string;
   paint: number; mount: Mount; extra: ExtraSlot | null; decal: string; rim: string; topper: string; glow: string;
 }
 export type Medal = "gold" | "silver" | "bronze" | null;
 export interface Result {
   runId: string; trackId: string; build: Build; timeMs: number; penaltyMs: number;
-  gems: number; clean: number; medal: Medal; endedAt: number;
+  gems: number; clean: number; medal: Medal; endedAt: number; level: Level;
 }
 
 const names = (list: Look[]) => Object.fromEntries(list.map((x) => [x.id, x.name]));
@@ -34,16 +43,17 @@ export const PARTS_NAMES: Record<string, string> = Object.fromEntries(PARTS.extr
 
 export const GROUPS = ["chassis", "wheels", "engine", "booster", "wing"] as const;
 export const HELI_GROUPS = ["heliBody", "heliRotor", "booster"] as const;
-export type Group = (typeof GROUPS)[number] | (typeof HELI_GROUPS)[number];
-export const groupsOf = (b: Build): readonly Group[] => (b.vehicle === "heli" ? HELI_GROUPS : GROUPS);
+export const PLANE_GROUPS = ["planeBody", "planeWing", "booster"] as const;
+export type Group = (typeof GROUPS)[number] | (typeof HELI_GROUPS)[number] | (typeof PLANE_GROUPS)[number];
+export const groupsOf = (b: Build): readonly Group[] => (b.vehicle === "heli" ? HELI_GROUPS : b.vehicle === "plane" ? PLANE_GROUPS : GROUPS);
 export const OPTIONS = {
   chassis: PARTS.chassis, wheels: PARTS.wheels, engine: PARTS.engines,
   booster: PARTS.boosters, wing: PARTS.wings,
-  heliBody: PARTS.heliBodies, heliRotor: PARTS.heliRotors,
+  heliBody: PARTS.heliBodies, heliRotor: PARTS.heliRotors, planeBody: PARTS.planeBodies, planeWing: PARTS.planeWings,
 };
 
 export const defaultBuild = (name = "Volt 07"): Build => ({
-  vehicle: "car", heliBody: "kolibri", heliRotor: "duo",
+  vehicle: "car", heliBody: "kolibri", heliRotor: "duo", planeBody: "sparven", planeWing: "raka", tune: [0, 0, 0],
   name, chassis: "sprint", wheels: "terrain", engine: "v6", booster: "twin", wing: "sport",
   paint: 0, mount: "low", extra: null, decal: "07", rim: "std", topper: "none", glow: "none",
 });
@@ -67,7 +77,17 @@ export const heliPartsOf = (b: Build) => ({
   booster: pick(PARTS.boosters, b.booster),
 });
 
+export const planePartsOf = (b: Build) => ({
+  body: pick(PARTS.planeBodies, b.planeBody),
+  wing: pick(PARTS.planeWings, b.planeWing),
+  booster: pick(PARTS.boosters, b.booster),
+});
+
 export function massOf(b: Build): number {
+  if (b.vehicle === "plane") {
+    const p = planePartsOf(b);
+    return p.body.kg + p.wing.kg + p.booster.kg;
+  }
   if (b.vehicle === "heli") {
     const h = heliPartsOf(b);
     return h.body.kg + h.rotor.kg + h.booster.kg;
@@ -78,7 +98,7 @@ export function massOf(b: Build): number {
 
 /** Boost duration in seconds, including the reserve cell (+35 %). */
 export const boostSeconds = (b: Build): number =>
-  partsOf(b).booster.seconds * (b.extra?.id === "cell" && b.vehicle !== "heli" ? 1.35 : 1);
+  partsOf(b).booster.seconds * (b.extra?.id === "cell" && b.vehicle === "car" ? 1.35 : 1) * (1 + 0.1 * b.tune[2]);
 
 /** Three comparison meters (speed, grip, boost) on a 1-10 scale, 7 for the start car. */
 export function meters(b: Build): [number, number, number] {
@@ -95,7 +115,10 @@ export function sanitizeBuild(raw: unknown, fallbackName = "Volt 07"): Build {
     typeof v === "string" && list.some((p) => p.id === v) ? v : f;
   const x = r.extra as Record<string, unknown> | null | undefined;
   return {
-    vehicle: r.vehicle === "heli" ? "heli" : "car",
+    vehicle: asVehicle(r.vehicle),
+    planeBody: id(r.planeBody, PARTS.planeBodies, d.planeBody),
+    planeWing: id(r.planeWing, PARTS.planeWings, d.planeWing),
+    tune: asTune(r.tune),
     heliBody: id(r.heliBody, PARTS.heliBodies, d.heliBody),
     heliRotor: id(r.heliRotor, PARTS.heliRotors, d.heliRotor),
     name: typeof r.name === "string" && r.name.trim() ? r.name.slice(0, 18) : d.name,
@@ -120,18 +143,25 @@ export function sanitizeBuild(raw: unknown, fallbackName = "Volt 07"): Build {
 export interface Progress {
   total: number; finished: string[]; secrets: string[]; missions: string[];
   best?: Record<string, { timeMs: number }[]>;
+  claimed?: string[];
 }
-/** Helicopter times are kept apart from car times. */
-export const recordKey = (trackId: string, vehicle: Vehicle): string => (vehicle === "heli" ? "heli:" + trackId : trackId);
-export const flights = (p: Progress): number => TRACKS.filter((t) => p.best?.[recordKey(t.id, "heli")]?.length).length;
+/** Every vehicle and difficulty keeps its own times. Car on normal keeps the original key. */
+export const recordKey = (trackId: string, vehicle: Vehicle, level: Level = "normal"): string =>
+  (vehicle === "car" ? "" : vehicle + ":") + trackId + (level === "normal" ? "" : "@" + level);
+/** The best time on each difficulty that has one. */
+export const bestTimes = (p: Progress, trackId: string, vehicle: Vehicle): { timeMs: number; level: Level }[] =>
+  LEVEL_IDS.flatMap((level) => {
+    const best = p.best?.[recordKey(trackId, vehicle, level)]?.[0];
+    return best ? [{ timeMs: best.timeMs, level }] : [];
+  });
+export const flights = (p: Progress, vehicle: "heli" | "plane" = "heli"): number => TRACKS.filter((t) => bestTimes(p, t.id, vehicle).length).length;
 /** The three first tracks; bonus tracks only count what was done after them. */
 const FIRST = ["moln", "is", "natt"];
 export function deeds(p: Progress, kind: "gears" | "missions" | "golds"): number {
   return TRACKS.filter((t) => !FIRST.includes(t.id)).filter((t) => {
     if (kind === "gears") return p.secrets.includes(t.id);
     if (kind === "missions") return p.missions.includes(t.mission);
-    const best = p.best?.[t.id]?.[0];
-    return !!best && medalFor(best.timeMs, t) === "gold";
+    return bestTimes(p, t.id, "car").some((b) => medalFor(b.timeMs, t, "car", b.level) === "gold");
   }).length;
 }
 const DEED_TEXT = { gears: "Hitta kugghjulet", missions: "Klara uppdraget", golds: "Ta guld" };
@@ -160,6 +190,8 @@ export function isOpen(p: Progress, unlock: Unlock | undefined): boolean {
   if (unlock.gear) return p.secrets.includes(unlock.gear);
   if (unlock.mission) return p.missions.includes(unlock.mission);
   if (unlock.flights) return flights(p) >= unlock.flights;
+  if (unlock.planes) return flights(p, "plane") >= unlock.planes;
+  if (unlock.challenges) return (p.claimed?.length ?? 0) >= unlock.challenges;
   return (["gears", "missions", "golds"] as const).every((k) => unlock[k] === undefined || deeds(p, k) >= unlock[k]!);
 }
 /** Short Swedish instruction for opening something locked. */
@@ -170,6 +202,8 @@ export function unlockHint(unlock: Unlock): string {
   if (unlock.mission) return `Klara uppdraget på ${track(TRACKS.find((t) => t.mission === unlock.mission)?.id ?? "")}`;
   if (unlock.gears) return `Hitta ${unlock.gears} kugghjul på nya banor`;
   if (unlock.missions) return `Klara ${unlock.missions} uppdrag på nya banor`;
+  if (unlock.planes) return `Flyg i mål på ${unlock.planes === 1 ? "en bana" : unlock.planes + " banor"} med planet`;
+  if (unlock.challenges) return `Klara ${unlock.challenges} utmaningar`;
   if (unlock.flights) return `Flyg i mål på ${unlock.flights === 1 ? "en bana" : unlock.flights + " banor"} med helikoptern`;
   return `Ta ${unlock.golds} guld på nya banor`;
 }
@@ -177,7 +211,7 @@ export function unlockHint(unlock: Unlock): string {
 function openItems(p: Progress): string[] {
   const groups: [string, { name: string; unlock?: Unlock }[]][] = [
     ["Chassi", PARTS.chassis], ["Hjul", PARTS.wheels], ["Motor", PARTS.engines], ["Raket", PARTS.boosters], ["Vinge", PARTS.wings],
-    ["Helikopter", PARTS.heliBodies], ["Rotor", PARTS.heliRotors], ["Färg", STYLE.paints], ["Dekal", STYLE.decals], ["Fälg", STYLE.rims], ["Takprydnad", STYLE.toppers], ["Underljus", STYLE.glows],
+    ["Helikopter", PARTS.heliBodies], ["Rotor", PARTS.heliRotors], ["Plan", PARTS.planeBodies], ["Vingar", PARTS.planeWings], ["Färg", STYLE.paints], ["Dekal", STYLE.decals], ["Fälg", STYLE.rims], ["Takprydnad", STYLE.toppers], ["Underljus", STYLE.glows],
   ];
   return groups.flatMap(([label, list]) => list.filter((x) => x.unlock && isOpen(p, x.unlock)).map((x) => `${label}: ${x.name}`));
 }
@@ -197,10 +231,13 @@ export function unlocks(p: Progress) {
   return { extras, tracks, rims: open(STYLE.rims), decals: open(STYLE.decals), items: openItems(p) };
 }
 
-export function medalFor(timeMs: number, track: Track, vehicle: Vehicle = "car"): Medal {
-  const [g, s, b] = (vehicle === "heli" ? track.heliSeconds : track.medalSeconds) as [number, number, number];
+export const medalTimes = (track: Track, vehicle: Vehicle = "car", level: Level = "normal"): [number, number, number] =>
+  (vehicle === "plane" ? track.planeSeconds : vehicle === "heli" ? track.heliSeconds : track.medalSeconds).map((n) => Math.round(n * LEVELS[level].medal)) as [number, number, number];
+export function medalFor(timeMs: number, track: Track, vehicle: Vehicle = "car", level: Level = "normal"): Medal {
+  const [g, s, b] = medalTimes(track, vehicle, level);
   return timeMs <= g * 1000 ? "gold" : timeMs <= s * 1000 ? "silver" : timeMs <= b * 1000 ? "bronze" : null;
 }
+export { asLevel };
 
 export const formatTime = (ms: number): string => (ms / 1000).toFixed(2).replace(".", ",") + " s";
 export const formatDelta = (ms: number): string => (ms <= 0 ? "−" : "+") + formatTime(Math.abs(ms));

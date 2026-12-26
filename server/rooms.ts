@@ -6,6 +6,7 @@
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { TRACKS, trackById, type Track } from "../src/game/content.ts";
 import { sanitizeBuild, type Build, type Vehicle } from "../src/game/rules.ts";
+import { LEVELS, asLevel, type Level } from "../src/game/level.ts";
 import {
   AFTER_FIRST_MS, COUNTDOWN_MS, LOAD_TIMEOUT_MS, MAX_BYTES, MAX_PER_SECOND, MAX_PLAYERS, MAX_ROOMS,
   NAME_PATTERN, PROTOCOL, RACE_LIMIT_MS, RECONNECT_MS, type ErrorCode, type Pose, type RoomState,
@@ -22,11 +23,10 @@ interface Player {
   timeMs: number | null;
 }
 interface Room {
-  code: string; vehicle: Vehicle; trackId: string; hostId: string; state: RoomState; players: Player[];
+  code: string; vehicle: Vehicle; level: Level; trackId: string; hostId: string; state: RoomState; players: Player[];
   raceId: string; loadingSince: number; startAt: number; firstFinishAt: number | null;
   results: Standing[] | null; notice: string | null;
 }
-const PENALTY_MS = 2000;
 const finite = (a: unknown, n: number, limit: number): a is number[] =>
   Array.isArray(a) && a.length === n && a.every((v) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= limit);
 
@@ -110,7 +110,7 @@ export class Rooms {
     if (!room || !player) return client.fail("expired", false);
     if (type === "leave") return this.leave(client);
     if (type === "ready" && room.state === "lobby") {
-      if (p.build !== undefined) player.build = { ...sanitizeBuild(p.build), vehicle: room.vehicle };
+      if (p.build !== undefined) player.build = { ...sanitizeBuild(p.build), vehicle: room.vehicle, tune: [0, 0, 0] };
       player.ready = p.value === true;
       return this.broadcastLobby(room);
     }
@@ -137,7 +137,7 @@ export class Rooms {
 
   private addPlayer(client: Client, room: Room, name: string, build: unknown): void {
     const player: Player = {
-      id: randomUUID(), token: randomBytes(18).toString("base64url"), name, build: { ...sanitizeBuild(build), vehicle: room.vehicle },
+      id: randomUUID(), token: randomBytes(18).toString("base64url"), name, build: { ...sanitizeBuild(build), vehicle: room.vehicle, tune: [0, 0, 0] },
       ready: false, loaded: false, client, goneAt: null, joined: this.now(), pose: null, poseAt: 0,
       gate: 0, gems: new Set(), resets: 0, respawn: false, catchUp: false, passed: 0, timeMs: null,
     };
@@ -156,7 +156,7 @@ export class Rooms {
     for (let i = 0; this.rooms.has(code) && i < 50; i++) code = this.code();
     if (this.rooms.has(code)) return client.fail("busy");
     // The host's vehicle decides for everyone: car and helicopter times cannot be compared.
-    const room: Room = { code, vehicle: sanitizeBuild(p.build).vehicle, trackId: p.trackId as string, hostId: "", state: "lobby", players: [], raceId: "", loadingSince: 0, startAt: 0, firstFinishAt: null, results: null, notice: null };
+    const room: Room = { code, vehicle: sanitizeBuild(p.build).vehicle, level: asLevel(p.level), trackId: p.trackId as string, hostId: "", state: "lobby", players: [], raceId: "", loadingSince: 0, startAt: 0, firstFinishAt: null, results: null, notice: null };
     this.rooms.set(code, room);
     this.addPlayer(client, room, name, p.build);
     room.hostId = client.player!.id;
@@ -191,7 +191,7 @@ export class Rooms {
       if (room.state === "racing") {
         client.emit("prepare", this.preparation(room));
         client.emit("countdown", { raceId: room.raceId, startAt: room.startAt });
-        client.emit("progress", { gate: player.gate, penaltyMs: player.resets * PENALTY_MS, timeMs: player.timeMs });
+        client.emit("progress", { gate: player.gate, penaltyMs: player.resets * LEVELS[room.level].penalty, timeMs: player.timeMs });
       }
       if (room.results) client.emit("finished", { results: room.results });
       return;
@@ -259,7 +259,7 @@ export class Rooms {
   }
 
   private preparation(room: Room): ServerMessages["prepare"] {
-    return { raceId: room.raceId, trackId: room.trackId, builds: room.players.map(info) };
+    return { raceId: room.raceId, trackId: room.trackId, level: room.level, builds: room.players.map(info) };
   }
 
   private maybeCountdown(room: Room): void {
@@ -311,11 +311,11 @@ export class Rooms {
       if (!player.pose || (Math.abs(player.pose.s - gate) > 25 && gate > player.passed)) return;
       player.gate++;
       if (player.gate === track.gates.length) {
-        player.timeMs = this.now() - room.startAt + player.resets * PENALTY_MS;
+        player.timeMs = this.now() - room.startAt + player.resets * LEVELS[room.level].penalty;
         room.firstFinishAt ??= this.now();
       }
     } else return client.fail("invalid", false);
-    client.emit("progress", { gate: player.gate, penaltyMs: player.resets * PENALTY_MS, timeMs: player.timeMs });
+    client.emit("progress", { gate: player.gate, penaltyMs: player.resets * LEVELS[room.level].penalty, timeMs: player.timeMs });
     this.maybeFinish(room);
   }
 
@@ -329,7 +329,7 @@ export class Rooms {
       const prev = ordered[i - 1];
       // Exactly equal time and crystals share a place.
       if (!prev || prev.timeMs !== x.timeMs || prev.gems.size !== x.gems.size) place = i + 1;
-      return { id: x.id, name: x.name, finished: x.timeMs !== null, timeMs: x.timeMs, penaltyMs: x.resets * PENALTY_MS, gems: x.gems.size, place };
+      return { id: x.id, name: x.name, finished: x.timeMs !== null, timeMs: x.timeMs, penaltyMs: x.resets * LEVELS[room.level].penalty, gems: x.gems.size, place };
     });
     room.state = "results";
     this.broadcastLobby(room);
@@ -347,7 +347,7 @@ export class Rooms {
   }
 
   private broadcastLobby(room: Room): void {
-    const payload: ServerMessages["lobby"] = { code: room.code, hostId: room.hostId, trackId: room.trackId, vehicle: room.vehicle, state: room.state, players: room.players.map(info), notice: room.notice };
+    const payload: ServerMessages["lobby"] = { code: room.code, hostId: room.hostId, trackId: room.trackId, vehicle: room.vehicle, level: room.level, state: room.state, players: room.players.map(info), notice: room.notice };
     for (const x of room.players) x.client?.emit("lobby", payload);
   }
 

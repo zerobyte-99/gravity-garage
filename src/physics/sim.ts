@@ -1,6 +1,7 @@
 /** Deterministic vehicle and course simulation at 60 Hz. Renderer reads it, never writes it. */
 import RAPIER from "@dimforge/rapier3d-compat";
-import { onIce, type Point, type Track } from "../game/content.ts";
+import { onIce, windAt, type Point, type Track } from "../game/content.ts";
+import { LEVELS, type Level } from "../game/level.ts";
 import { BOOST_HEIGHT, boostSeconds, massOf, partsOf, type Build } from "../game/rules.ts";
 import {
   centerX, curvature, edgeAt, gapAt, gearPosition, roadHeight, secretSide, segments, slopeX,
@@ -101,6 +102,7 @@ export function massModel(b: Build, lostKg = 0, lostWing = false): Mass {
 export class RunSim {
   readonly track: Track;
   readonly build: Build;
+  readonly level: Level;
   private world: RAPIER.World;
   private body: RAPIER.RigidBody;
   private vehicle: RAPIER.DynamicRayCastVehicleController;
@@ -156,9 +158,10 @@ export class RunSim {
   private slowTime = 0;
   private railLock = 0;
 
-  constructor(track: Track, build: Build, start?: { s: number; speed: number }) {
+  constructor(track: Track, build: Build, start?: { s: number; speed: number }, level: Level = "normal") {
     this.track = track;
     this.build = build;
+    this.level = level;
     this.world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 });
     this.world.timestep = DT;
     this.model = massModel(build);
@@ -251,10 +254,9 @@ export class RunSim {
 
   private gripAt(s: number): number {
     const w = partsOf(this.build).wheel;
-    if (onIce(this.track, s)) return w.snow;
-    if (this.track.weather === "snow") return w.snow;
-    if (this.track.weather === "rain") return w.grip * 0.83;
-    return w.grip;
+    const k = 1 + 0.03 * this.build.tune[1];
+    if (onIce(this.track, s) || this.track.weather === "snow") return w.snow * k;
+    return (this.track.weather === "rain" ? w.grip * 0.83 : w.grip) * k;
   }
 
   private applyMass(): void {
@@ -351,7 +353,7 @@ export class RunSim {
     // A gate on a ramp or right before one still needs the full approach.
     s = Math.max(0, s);
     this.place(s, 20);
-    this.penaltyMs += 2000;
+    this.penaltyMs += LEVELS[this.level].penalty;
     this.resets++;
     this.fuel = Math.max(0.5, this.fuel);
     this.emptyLock = false;
@@ -412,7 +414,10 @@ export class RunSim {
     this.steps++;
     this.prevPosition = this.position;
     this.prevRotation = this.rotation;
-    const p = partsOf(this.build);
+    const base = partsOf(this.build);
+    // Upgrades: each level adds a little top speed and pull.
+    const tune = this.build.tune;
+    const p = { ...base, engine: { ...base.engine, maxMs: base.engine.maxMs + 0.8 * tune[0], newtons: base.engine.newtons * (1 + 0.03 * tune[0]) } };
     const mass = this.model.mass;
     const q = this.body.rotation();
     const v = this.body.linvel();
@@ -423,7 +428,10 @@ export class RunSim {
     const com = this.worldPoint(this.model.com);
 
     // Steering: short ramp, speed dependent lock, gentle road following when released.
-    const want = clamp(input.steer, -1, 1);
+    let want = clamp(input.steer, -1, 1);
+    // Easy: a nudge back from the rails, unless the driver insists on going there.
+    const out = Math.abs(this.lateral) - 5.5;
+    if (LEVELS[this.level].assist && out > 0 && want * Math.sign(this.lateral) < 0.5) want = clamp(want - Math.sign(this.lateral) * Math.min(0.6, out * 0.25), -1, 1);
     this.steer += clamp(want - this.steer, -DT * 7, DT * 7);
     const fast = clamp((speed - 8) / (p.engine.maxMs - 8), 0, 1);
     const lock = ((28 - 19 * fast) * Math.PI) / 180;
@@ -469,7 +477,7 @@ export class RunSim {
       }
     } else {
       this.idleBoost += DT;
-      if (this.idleBoost >= 0.5) this.fuel = Math.min(1, this.fuel + 0.14 * DT);
+      if (this.idleBoost >= 0.5) this.fuel = Math.min(1, this.fuel + 0.14 * LEVELS[this.level].refill * DT);
     }
 
     // Drag, downforce, rolling resistance and brakes.
@@ -492,9 +500,18 @@ export class RunSim {
     this.vehicle.updateVehicle(DT, undefined, undefined, (c) => !this.rails.has(c.handle));
     const before = this.body.linvel();
     this.world.step();
+    this.drift();
     this.read();
     this.afterStep(before, input);
     return this.events;
+  }
+
+  /** Side wind carries the car sideways while it is on the road. */
+  private drift(): void {
+    const wind = windAt(this.track, this.s);
+    if (!wind || this.grounded < 2) return;
+    const at = this.body.translation();
+    this.body.setTranslation({ x: at.x + wind * DT, y: at.y, z: at.z }, true);
   }
 
   /** Arcade assists: predictable yaw on the ground, gentle damping and levelling in the air. */
@@ -733,10 +750,11 @@ export class RunSim {
       this.crates.add(index);
       const v = this.body.linvel();
       const speed = Math.hypot(v.x, v.z);
-      this.body.setLinvel({ x: v.x * 0.65, y: v.y, z: v.z * 0.65 }, true);
+      const keep = LEVELS[this.level].keep;
+      this.body.setLinvel({ x: v.x * keep, y: v.y, z: v.z * keep }, true);
       this.velocity = this.body.linvel();
       this.events.push({ type: "crate", index });
-      if (speed > 25) this.hardHit("crate", "front");
+      if (speed > 25 && this.level !== "easy") this.hardHit("crate", "front");
     });
     if (!this.secretFound && this.near(gearPosition(t), 3 + swept, 2.4) && this.position.y < 4) {
       this.secretFound = true;

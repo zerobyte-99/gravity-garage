@@ -40,5 +40,19 @@
     "tint": "#a9a0ff",
     "particle": "#dfe6ff",
     "rim": 2.6
+  },
+  "oken": {
+    "name": "Öknen",
+    "art": "/art/oknen.webp",
+    "tint": "#ffd9a0",
+    "particle": "#ffd27a",
+    "rim": 1.6
+  },
+  "godis": {
+    "name": "Godislandet",
+    "art": "/art/godislandet.webp",
+    "tint": "#ffc4ec",
+    "particle": "#ffffff",
+    "rim": 1.6
   }
 }

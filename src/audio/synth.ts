@@ -122,7 +122,7 @@ export function createSynth() {
       }
     },
     /** Looping driving sounds; call with null to silence them (menu, pause, background). */
-    drive(state: null | { speed: number; boost: boolean; slip: number; electric: boolean; weather: Weather; grounded: boolean; air?: boolean }) {
+    drive(state: null | { speed: number; boost: boolean; slip: number; electric: boolean; weather: Weather; grounded: boolean; air?: boolean; plane?: boolean }) {
       if (!enabled || !ctx) return;
       if (!state) return stopLoops();
       if (!engine) {
@@ -142,6 +142,17 @@ export function createSynth() {
       }
       const rpm = Math.min(1, state.speed / 40);
       const t = now();
+      // The plane drones steadily, rising with speed.
+      if (state.plane) {
+        engine.osc.frequency.setTargetAtTime(78 + rpm * 40, t, 0.08);
+        engine.over.frequency.setTargetAtTime(157 + rpm * 82, t, 0.08);
+        engine.overGain.gain.setTargetAtTime(0.45, t, 0.05);
+        engine.gain.gain.setTargetAtTime(0.1, t, 0.08);
+        skid!.gain.gain.setTargetAtTime(0, t, 0.05);
+        jet!.gain.gain.setTargetAtTime(state.boost ? 0.3 : 0.05, t, 0.05);
+        ambience!.gain.gain.setTargetAtTime(state.weather === "rain" ? 0.05 : 0.04 + rpm * 0.06, t, 0.3);
+        return;
+      }
       // The helicopter beats: a low hum chopped by its blades.
       if (state.air) {
         const chop = Math.floor(t * 13) % 2;
