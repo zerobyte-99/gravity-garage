@@ -16,7 +16,7 @@ Körd 2026-12-26. Proven utanför containern kördes med Node 22.23.4 på värdd
 | air: hel flygtur på pekskärm med enbart ratten (helikopter och plan, tre kameravyer), plan på Svår med köpt uppgradering, familjerace med plan, 18 banor i alla tre fordon på Normal, de nya banorna även på Lätt och Svår | lokal server | godkänt |
 | quality i Chromium | lokal server | godkänt |
 | quality i WebKit | containern | godkänt |
-| D1: bygge från ren kopia av det incheckade innehållet | Docker | godkänt (bygget; start till healthy provades på den körande containern) |
+| D1: bygge från ren kopia av det incheckade innehållet | Docker | godkänt: 246 av 246 tester i bygget (start till healthy provades på den körande containern) |
 | acceptance | containern | godkänt |
 
 | Krav | Resultat | Bevis |
