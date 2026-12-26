@@ -1,8 +1,36 @@
-# Testrapport för Gravity Garage 1.1.0
+# Testrapport för Gravity Garage 1.2.0
 
-Datum: 2026-12-25. Alla webbläsarprov kördes mot den byggda containern om inget annat anges.
+Datum: 2026-12-26. Varje avsnitt anger vad som kördes mot den byggda containern.
 
 Mappen `evidence/` (skärmbilder och loggar) ingår inte i det publika repot.
+
+## Tillägg i 1.2.0: plan, svårighetsgrader, verkstad och sex nya banor
+
+Körd 2026-12-26. Proven utanför containern kördes med Node 22.23.4 på värddatorn. Kolumnen "Mot" anger om provet körde mot den ombyggda containern eller mot en lokal server med samma bygge.
+
+| Prov | Mot | Resultat |
+|---|---|---|
+| verify (246 enhets- och servertester) | lokalt | godkänt |
+| e2e: solo, två förare, LAN-adress, fyra förare, nätbrott | lokal server | godkänt |
+| ui: layout i åtta storlekar, även plan och verkstad | lokal server | godkänt |
+| air: hel flygtur på pekskärm med enbart ratten (helikopter och plan, tre kameravyer), plan på Svår med köpt uppgradering, familjerace med plan, 18 banor i alla tre fordon på Normal, de nya banorna även på Lätt och Svår | lokal server | godkänt |
+| quality i Chromium | lokal server | godkänt |
+| quality i WebKit | containern | godkänt |
+| D1: bygge från ren kopia av det incheckade innehållet | Docker | godkänt (bygget; start till healthy provades på den körande containern) |
+| acceptance | containern | godkänt |
+
+| Krav | Resultat | Bevis |
+|---|---|---|
+| F1 planet på alla banor, pekskärm och tre vyer | godkänt i emulerad pekskärm, ej kört på telefon | verify, air |
+| F2 tre nivåer, alla banor klarbara med guld | godkänt, maskinkörningar | verify (D1, D2) |
+| F3 uppgraderingar | godkänt | verify (U1, C1, R1), air |
+| F4 utmaningar | godkänt, regelprov och inte spelat för hand | verify (C1, C2) |
+| F5 sex nya banor med sidvind och två miljöer | godkänt | verify (V1), air |
+| F6 sparfil från 1.1.0, oförändrade varv på Normal | godkänt | verify (S1, L1) |
+
+Guld på Djungelvrålet med bil kräver ett annat startbygge än standardbilen i maskinkörningen (34,6 s mot 34 s), liksom i 1.1.0. Helt uppgraderad bil med boost får i maskinkörning en återställning på Molnpasset på både Lätt och Svår men går i mål. Alla helikopterkroppar och rotorer klarar alla 18 banor på Lätt och Svår, med och utan uppgraderingar, utan återställning.
+
+Inte provat: fysisk telefon eller surfplatta och iPhone. Svårighetsgraderna, priserna i verkstaden och tiderna på de nya banorna är satta från maskinkörningar, inte av barn som spelar.
 
 ## Tillägg i 1.1.0: nya banor, helikopter och fler val
 
