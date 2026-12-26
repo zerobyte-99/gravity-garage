@@ -1,5 +1,26 @@
 # Ändringar
 
+## 1.2.0 — 2026-12-26
+
+**Nytt**
+- Plan som tredje fordon: fyra kroppar, fyra vingar, egna rekord, medaljer och ljud.
+- Sex nya banor i två nya världar (Öknen och Godislandet) med sidvind. Totalt arton banor i åtta världar.
+- Svårighetsgraderna Lätt, Normal och Svår.
+- Verkstaden: uppgraderingar i tre steg per fordon och 17 utmaningar som ger kristaller.
+- Nya fälgfärger, underljus och takprydnader som öppnas av utmaningar.
+
+**Balans**
+- Normal utan uppgraderingar ger exakt samma varvtider som 1.1.0 med bil och helikopter på de tolv äldre banorna (provet L1).
+- Helikopterkroppen UFO, som svänger snabbast, svarar nu lika snabbt i sidled som den kan röra sig, så att den inte skjuter förbi ringarna.
+- Lätt: 1 s straff, tankning ×1,8, ringar ×1,35, medaljtider ×1,15, lådor bromsar mindre, varannan låda borta, styrhjälp. Svår: 3 s straff, tankning ×0,6, ringar ×0,88, extra lådor.
+- Uppgradering per steg: bil +0,8 m/s och 3 % kraft, 3 % grepp; flygande +0,7 m/s och 5 % styrning; alla +10 % boosttank. Kostnad 20, 40, 60 kristaller.
+- Kristalltotalen minskar aldrig; köp dras från ett separat saldo.
+
+**Övrigt**
+- Familjeracet: värdens nivå gäller och uppgraderingar räknas inte. Protokoll 3; öppna sidor måste laddas om.
+- Sparfiler från 1.0.x och 1.1.0 läses utan förluster.
+- Rättat: en panel kunde öppnas nedrullad om en annan panel hade rullats.
+
 ## 1.1.0
 
 - Nio nya banor i tre nya världar: Lavaleden och Magmasprånget (Vulkanen), Tempelstigen och Lianravinen (Djungeln), Månbanan och Kometslingan (Rymden) samt stjärnbanorna Glödkärnan, Djungelvrålet och Galaxfinalen. Fartplattor och glidande lådor.

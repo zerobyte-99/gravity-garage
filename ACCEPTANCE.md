@@ -67,3 +67,12 @@ Använd en rad per ID med resultat, förväntat och observerat beteende, kommand
 - E4 Ringarna kräver både sidstyrning och höjdstyrning.
 - E5 Helikoptern går att flyga med pekskärm och tangentbord i alla tre kameravyer.
 - E6 Värdens fordon gäller i familjeracet; sidor från förra versionen avvisas.
+
+## Tillägg 1.2.0
+
+- F1 Planet går att välja, bygga och flyga på alla banor med tangentbord och pekskärm, i alla tre kameravyer.
+- F2 Lätt, Normal och Svår går att välja, skiljer sig mätbart och har egna rekord. Alla banor går att klara på alla nivåer med alla fordon, och guld går att ta.
+- F3 Uppgraderingar köps för kristaller, märks i körningen, sparas, och gäller inte i familjeracet.
+- F4 Utmaningarna betalar en gång och alla går att klara.
+- F5 De sex nya banorna har sidvind och två nya miljöer.
+- F6 En sparfil från 1.1.0 läses utan förluster och Normal ger samma varvtider som förut.

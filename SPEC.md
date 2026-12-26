@@ -105,3 +105,15 @@ Två till fyra enheter tävlar i realtid på samma standardbana med sina egna by
 **Helikopter.** Samma banor och portordning som bilen. Varje port är en rund ring med växlande sida och höjd; en missad ring ger +2 s och återstart före ringen. Manuell återställning flyttar aldrig framåt. Ballonger bromsar. Höjden är begränsad av marken och ett tak. Tider, medaljer och kristaller räknas separat; flygturer öppnar inte banor, kugghjul eller uppdrag men öppnar helikopterns delar.
 
 **Familjerace.** Värdens fordon gäller för alla i rummet.
+
+## Tillägg 1.2.0
+
+**Banor.** Arton banor. Femton bildar kedjan; de sex nya (Dynstigen, Sandstormen, Oasrakan, Klubbvägen, Sockerstormen, Regnbågsfinalen) följer efter Kometslingan. Sidvind (`winds`: från, till, m/s) för bilen i sidled när den har hjulen på marken och flygande fordon hela tiden.
+
+**Plan.** Samma ringar, kristaller och ballonger som helikoptern. Högre marschfart, kan inte hovra, kröker mjukare. Egna rekord (`plane:`), medaljtider (`planeSeconds`) och delar.
+
+**Svårighetsgrad.** Lätt, Normal, Svår enligt `src/game/level.ts`. Väg, hopp och portar är desamma. Rekord sparas per nivå (`bana@nivå`, Normal utan tillägg). Upplåsningar räknas på alla nivåer.
+
+**Verkstaden.** Saldo = insamlade kristaller + belöningar − köp. Tre uppgraderingar i tre steg per fordon. Utmaningarna i `content/challenges.json` betalas en gång.
+
+**Familjerace.** Värdens fordon och nivå gäller. Inga uppgraderingar.

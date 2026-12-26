@@ -1,5 +1,5 @@
 /**
- * Deterministic painter for the Vulkanen, Djungeln and Rymden backdrops (no image service).
+ * Deterministic painter for the Vulkanen, Djungeln, Rymden, Öknen and Godislandet backdrops (no image service).
  * Run: node scripts/make-world-backgrounds.mjs   (CHROME_PATH selects the browser)
  * Output: public/art/*.webp, 1920x1080. Calm lower third behind the interface.
  */
@@ -11,7 +11,7 @@ function paint(world) {
   const canvas = document.createElement("canvas");
   canvas.width = W; canvas.height = H;
   const c = canvas.getContext("2d");
-  let seed = { lava: 1313, djungel: 808, rymd: 2112 }[world];
+  let seed = { lava: 1313, djungel: 808, rymd: 2112, oken: 4141, godis: 777 }[world];
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const table = Float32Array.from({ length: 65536 }, rnd);
   const at = (x, y) => table[((y & 255) << 8) | (x & 255)];
@@ -34,6 +34,8 @@ function paint(world) {
     lava: { sky: ["#12040f", "#3a0b1e", "#8a1f1c", "#e2622a", "#ffb25a"], cloud: "#2a0f1c", lit: "#ff8a3c", ridges: ["#4a1520", "#2e0d18", "#18070f"], floor: "#0d040a" },
     djungel: { sky: ["#04201f", "#0b4a48", "#2a8a6e", "#9bd68a", "#f4efb0"], cloud: "#1d6a5c", lit: "#d9ffc0", ridges: ["#1c5a48", "#0f3a30", "#07231e"], floor: "#04140f" },
     rymd: { sky: ["#02020c", "#070a22", "#141450", "#2c1f6e", "#4a2a86"], cloud: "#5a2ea0", lit: "#48d8ff", ridges: ["#2a2660", "#181540", "#0b0a22"], floor: "#05040f" },
+    oken: { sky: ["#1b1140", "#5a2a6a", "#c2546a", "#ff9a56", "#ffe09a"], cloud: "#8a3c62", lit: "#ffc27a", ridges: ["#a85a40", "#7a3a30", "#4a2222"], floor: "#1e0d10" },
+    godis: { sky: ["#3a1c6e", "#8a3fb0", "#e86ab8", "#ffb0d0", "#ffe6c8"], cloud: "#f48ac8", lit: "#fff0fa", ridges: ["#d0609c", "#8a4aa8", "#4a2a70"], floor: "#1c0c2c" },
   }[world];
 
   const sky = c.createLinearGradient(0, 0, 0, HZ + 90);
@@ -168,6 +170,63 @@ function paint(world) {
       }
     }
     for (let i = 0; i < 80; i++) glow(rnd() * W, 500 + rnd() * 450, 3 + rnd() * 5, "#eaff8a", 0.8);
+  } else if (world === "oken") {
+    stars(160, 220);
+    glow(1360, 500, 620, "#ffd27a", 0.7);
+    c.fillStyle = "#fff0c0"; c.beginPath(); c.arc(1360, 500, 120, 0, Math.PI * 2); c.fill();
+    clouds(P.cloud, P.lit, 120, HZ, 0.55, 4);
+    // Flat-topped mesas with banded sides.
+    const mesa = (x, y, w, h, color) => {
+      c.fillStyle = color; c.beginPath(); c.moveTo(x - w * 0.75, y);
+      c.lineTo(x - w * 0.5, y - h * 0.35); c.lineTo(x - w * 0.42, y - h); c.lineTo(x + w * 0.4, y - h); c.lineTo(x + w * 0.52, y - h * 0.4); c.lineTo(x + w * 0.8, y); c.fill();
+      for (let k = 1; k < 7; k++) { c.fillStyle = css(k % 2 ? "#ffb27a" : "#3a1420", 0.16); c.fillRect(x - w * 0.43, y - h + k * h * 0.09, w * 0.84, 4 + rnd() * 6); }
+    };
+    mesa(420, 700, 380, 250, "#7a3450"); mesa(720, 690, 160, 170, "#8a3e54"); mesa(1650, 700, 300, 210, "#6e2e4a");
+    for (let i = 0; i < 8; i++) glow(rnd() * W, 660 + rnd() * 60, 180 + rnd() * 160, "#ffb27a", 0.2);
+    // A stepped pyramid far off.
+    for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? "#9a4c48" : "#8a4242"; c.fillRect(1040 - (150 - i * 16), 690 - (i + 1) * 22, 300 - i * 32, 23); }
+    ridge(720, 100, 0.0028, 4, P.ridges[0], "#ffd08a");
+    ridge(830, 110, 0.0035, 11, P.ridges[1], "#ff9a5a");
+    ridge(950, 80, 0.005, 17, P.ridges[2], "#d8764a");
+    const cactus = (x, y, s) => {
+      c.strokeStyle = "#16100f"; c.lineCap = "round"; c.lineWidth = 34 * s;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 230 * s); c.stroke();
+      c.lineWidth = 24 * s;
+      c.beginPath(); c.moveTo(x, y - 90 * s); c.lineTo(x - 62 * s, y - 90 * s); c.lineTo(x - 62 * s, y - 165 * s); c.stroke();
+      c.beginPath(); c.moveTo(x, y - 125 * s); c.lineTo(x + 58 * s, y - 125 * s); c.lineTo(x + 58 * s, y - 195 * s); c.stroke();
+    };
+    cactus(150, 960, 1.4); cactus(1790, 940, 1.7); cactus(1620, 1000, 0.9);
+  } else if (world === "godis") {
+    stars(260, 300);
+    // A rainbow behind everything.
+    ["#ff5a7a", "#ffa04a", "#ffe45a", "#6ae07a", "#4ac0ff", "#9a6aff"].forEach((color, i) => {
+      c.strokeStyle = css(color, 0.55); c.lineWidth = 26;
+      c.beginPath(); c.arc(960, 900, 640 - i * 26, Math.PI, Math.PI * 2); c.stroke();
+    });
+    clouds(P.cloud, P.lit, 30, HZ + 40, 0.8, 2.2);
+    ridge(690, 150, 0.004, 6, P.ridges[0], "#fff0fa");
+    const lollipop = (x, y, r, a, b) => {
+      c.strokeStyle = "#f4e8f4"; c.lineWidth = r * 0.16; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - r * 2.6); c.stroke();
+      const cy = y - r * 2.9;
+      glow(x, cy, r * 1.9, a, 0.35);
+      c.fillStyle = a; c.beginPath(); c.arc(x, cy, r, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = b; c.lineWidth = r * 0.2; c.beginPath();
+      for (let t = 0; t < 1; t += 0.01) { const q = t * Math.PI * 6, d = t * r * 0.86; t ? c.lineTo(x + Math.cos(q) * d, cy + Math.sin(q) * d) : c.moveTo(x, cy); }
+      c.stroke();
+    };
+    lollipop(360, 760, 90, "#ff6aa8", "#fff0f6"); lollipop(560, 750, 52, "#5ad0ff", "#f0fbff"); lollipop(1500, 770, 110, "#a878ff", "#f6f0ff"); lollipop(1710, 750, 60, "#ffc84a", "#fff8e0");
+    ridge(800, 120, 0.006, 13, P.ridges[1], "#ffc0e4");
+    // Gumdrops and candy canes on the near hills.
+    for (let i = 0; i < 34; i++) {
+      const x = rnd() * W, y = 830 + rnd() * 110, r = 14 + rnd() * 30, col = ["#ff5a8a", "#5ae0c0", "#ffd24a", "#8a7aff"][i % 4];
+      c.fillStyle = css(col, 0.75); c.beginPath(); c.ellipse(x, y, r, r * 1.25, 0, Math.PI, Math.PI * 2); c.fill();
+      glow(x - r * 0.3, y - r * 0.8, r * 0.4, "#ffffff", 0.6);
+    }
+    ridge(960, 70, 0.008, 25, P.ridges[2]);
+    for (const [x, y, s, dir] of [[130, 1010, 1.3, 1], [1800, 1000, 1.5, -1]]) {
+      const cane = (color, dash) => { c.strokeStyle = color; c.lineWidth = 34 * s; c.setLineDash(dash); c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 260 * s); c.arc(x + dir * 55 * s, y - 260 * s, 55 * s, dir > 0 ? Math.PI : 0, dir > 0 ? Math.PI * 2 : Math.PI, dir < 0); c.stroke(); c.setLineDash([]); };
+      cane("#f8eaf4", []); cane("#e0366a", [30, 34]);
+    }
   } else {
     clouds(P.cloud, P.lit, 0, 900, 0.75, 1.6);
     stars(1600, 900);
@@ -207,7 +266,7 @@ function paint(world) {
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
 try {
   const page = await browser.newPage();
-  for (const [world, file] of [["lava", "vulkanen"], ["djungel", "djungeln"], ["rymd", "rymden"]]) {
+  for (const [world, file] of [["lava", "vulkanen"], ["djungel", "djungeln"], ["rymd", "rymden"], ["oken", "oknen"], ["godis", "godislandet"]]) {
     const url = await page.evaluate(paint, world);
     await writeFile(new URL(`../public/art/${file}.webp`, import.meta.url), Buffer.from(url.split(",")[1], "base64"));
     console.log("public/art/" + file + ".webp");

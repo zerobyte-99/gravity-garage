@@ -1,4 +1,4 @@
-/** Helicopter through the real UI: a solo flight from an empty save, then a two player race with a reload. */
+/** Helicopter and plane through the real UI: a solo flight from an empty save, then a two player race with a reload. */
 import { mkdir, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { ringsOf } from "../src/game/air.ts";
@@ -47,8 +47,41 @@ await mkdir("evidence/heli", { recursive: true });
 }
 
 {
+  const ids = TRACKS.map((t) => t.id);
+  const profile = { version: 1, active: 0, slots: [null, null, null], total: 200, finished: ids, secrets: [], missions: [], best: {}, last: {}, lastAwarded: null, sound: true, reducedMotion: false };
+  const page = await open(browser, app.url, 1366, 768, { errors, profile });
+  await page.click('#vehicle [data-vehicle="plane"]');
+  assert.equal(await page.locator(".part:visible").count(), 3);
+  await page.click("#wallet");
+  const before = Number(await page.locator("#total").innerText());
+  await page.click('#panel button:has-text("Köp")');
+  assert.equal(Number(await page.locator("#total").innerText()), before - 20);
+  await shot(page, "verkstad");
+  await page.click("#panelclose");
+  await page.click("#route");
+  await page.click('.levels button:has-text("Svår")');
+  await page.click("#panelclose");
+  assert.match(await page.locator("#routename").innerText(), /Svår/);
+  await page.click("#start");
+  await airpilot(page, track);
+  await page.waitForSelector("#modal:not([hidden]) .time", { timeout: 90000 });
+  await stopAutopilot(page);
+  const t = await telemetry(page);
+  const text = await page.locator("#detail").innerText();
+  await shot(page, "plan-resultat");
+  assert.match(text, new RegExp(`${track.gates.length} av ${track.gates.length} ringar`));
+  await page.reload();
+  await ready(page);
+  const saved = await profileOf(page);
+  assert.equal(saved.best["plane:moln@hard"].length, 1);
+  assert.deepEqual([saved.level, saved.upgrades.plane, saved.slots[0].vehicle], ["hard", [1, 0, 0], "plane"]);
+  note(`Plan på Svår med en köpt uppgradering: ${text.split("\n")[0]}, ${t.resets} återställningar; nivå, köp och rekord finns kvar efter omladdning`);
+  await page.context().close();
+}
+
+{
   const host = await open(browser, app.url, 1366, 768, { errors });
-  await host.click('#vehicle [data-vehicle="heli"]');
+  await host.click('#vehicle [data-vehicle="plane"]');
   await host.click("#family");
   await host.fill("input[aria-label=Förarnamn]", "Anna");
   await host.click("#panel >> text=Skapa rum");
@@ -61,7 +94,7 @@ await mkdir("evidence/heli", { recursive: true });
   await guest.fill("input[aria-label=Rumskod]", code);
   await guest.click("#panel >> text=Gå med");
   await guest.waitForSelector(".roomcode strong");
-  assert.match(await guest.locator("#panel").innerText(), /Helikopterrace/);
+  assert.match(await guest.locator("#panel").innerText(), /Flygrace/);
   await guest.click("#panel >> button:has-text('Redo')");
   await host.waitForFunction(() => document.querySelectorAll(".drivers .ready").length === 1);
   await host.click("#panel >> text=Starta");
@@ -85,8 +118,8 @@ await mkdir("evidence/heli", { recursive: true });
 }
 
 // Phone: the three camera views, then a whole flight with one thumb on the wheel and no keys.
-for (const body of ["kolibri", "ufo"]) {
-  const build = { vehicle: "heli", heliBody: body };
+for (const [vehicle, body] of [["heli", "kolibri"], ["heli", "ufo"], ["plane", "sparven"]]) {
+  const build = vehicle === "heli" ? { vehicle, heliBody: body } : { vehicle, planeBody: body };
   const profile = { version: 1, active: 0, slots: [build, null, null], total: 200, finished: TRACKS.map((t) => t.id), secrets: TRACKS.map((t) => t.id), missions: TRACKS.map((t) => t.mission), best: {}, last: {}, lastAwarded: null, sound: false, reducedMotion: false };
   const page = await open(browser, app.url, 844, 390, { errors, profile, touch: true });
   const cdp = await page.context().newCDPSession(page);
@@ -140,21 +173,24 @@ for (const body of ["kolibri", "ufo"]) {
   const best = Object.fromEntries(ids.map((id) => [id, [{ runId: id, trackId: id, build: {}, timeMs: 1000, penaltyMs: 0, gems: 0, clean: 0, endedAt: 1 }]]));
   const profile = { version: 1, active: 0, slots: [null, null, null], total: 200, finished: ids, secrets: ids, missions: ids.concat("clean", "power", "secret"), best, last: {}, lastAwarded: null, sound: true, reducedMotion: false };
   const page = await open(browser, app.url, 1366, 768, { errors, profile });
-  for (const vehicle of ["car", "heli"]) {
+  for (const [vehicle, level] of [["car", "normal"], ["heli", "normal"], ["plane", "normal"], ["car", "easy"], ["plane", "easy"], ["car", "hard"], ["heli", "hard"]]) {
     await page.click(`#vehicle [data-vehicle="${vehicle}"]`);
-    for (const id of ids) {
+    await page.click("#route");
+    await page.click(`.levels button:has-text("${{ easy: "Lätt", normal: "Normal", hard: "Svår" }[level]}")`);
+    await page.click("#panelclose");
+    for (const id of level === "normal" ? ids : ids.slice(-6)) {
       await page.click("#route");
       await page.click(`.course[data-track=${id}]`);
       await page.click("#panelclose");
       await page.click("#start");
       await page.waitForFunction(() => window.gg.telemetry().s > 25, null, { timeout: 30000 });
-      assert.equal(await page.locator("#race.air").count(), vehicle === "heli" ? 1 : 0);
-      await page.screenshot({ path: `evidence/heli/bana-${vehicle}-${id}.png` });
+      assert.equal(await page.locator("#race.air").count(), vehicle === "car" ? 0 : 1);
+      await page.screenshot({ path: `evidence/heli/bana-${vehicle}-${level}-${id}.png` });
       await page.click("#pause");
       await page.click("#back");
-      assert.deepEqual(errors, [], `${vehicle} ${id}`);
+      assert.deepEqual(errors, [], `${vehicle} ${level} ${id}`);
     }
-    note(`Alla ${ids.length} banor startar och rullar: ${vehicle}`);
+    note(`${level === "normal" ? `Alla ${ids.length}` : "De 6 nya"} banorna startar och rullar: ${vehicle}, ${level}`);
   }
   await page.context().close();
 }

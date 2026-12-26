@@ -1,7 +1,7 @@
 /** Easy, normal and hard. Gates and road are the same; only how forgiving they are changes. */
 import type { Point, Track } from "./content.ts";
 import { crateAllowed, LANES } from "./mix.ts";
-import { gapAt } from "./track.ts";
+import { RAMP_LENGTH } from "./track.ts";
 
 export type Level = "easy" | "normal" | "hard";
 export const LEVEL_IDS: readonly Level[] = ["easy", "normal", "hard"];
@@ -27,16 +27,21 @@ export const LEVELS: Record<Level, Rules> = {
 export function levelTrack(t: Track, level: Level): Track {
   if (level === "normal") return t;
   if (level === "easy") return { ...t, crates: t.crates.filter((_, i) => i % 2 === 0), movers: t.movers?.filter((_, i) => i % 2 === 0) };
+  // Every clear spot: away from ramps and landings, other obstacles, pads and the gear.
+  const spots: number[] = [];
+  for (let s = 55; s < t.length - 25; s += 3) {
+    if (t.gaps.some(([a, b]) => s > a - RAMP_LENGTH - 12 && s <= b + 30) || Math.abs(s - t.secret[0]) < 30) continue;
+    // Closer than the hand-placed ones is fine: crateAllowed always leaves a lane open.
+    if (t.crates.some(([o]) => Math.abs(o - s) < 9) || t.pads?.some(([o]) => Math.abs(o - s) < 8) || t.movers?.some(([o]) => Math.abs(o - s) < 14)) continue;
+    spots.push(s);
+  }
+  // About a third more crates, spread over the whole track.
+  const wanted = Math.ceil(t.crates.length / 3);
   const crates: Point[] = [...t.crates];
-  const sorted = [...t.crates].sort((a, b) => a[0] - b[0]);
-  for (let i = 0; i + 1 < sorted.length; i++) {
-    const [a] = sorted[i]!,
-      [b] = sorted[i + 1]!;
-    const s = Math.round((a + b) / 2);
-    // Fifteen metres from every other obstacle, clear of ramps, gears and pads.
-    if (b - a < 30 || gapAt(t, s) >= 0 || Math.abs(s - t.secret[0]) < 30) continue;
-    if ([...(t.pads ?? []), ...(t.movers ?? [])].some(([o]) => Math.abs(o - s) < 16)) continue;
-    const x = [0, 1, 2].map((k) => LANES[(i + k) % 3]!).find((lane) => crateAllowed(t, s, lane, t.gems, crates));
+  for (let k = 0; k < wanted * 2 && crates.length < t.crates.length + wanted; k++) {
+    const s = spots[Math.floor((((k * 2 + 1) % (wanted * 2)) / (wanted * 2)) * spots.length)];
+    if (s === undefined || crates.some(([o]) => Math.abs(o - s) < 9)) continue;
+    const x = [0, 1, 2].map((i) => LANES[(k + i) % 3]!).find((lane) => crateAllowed(t, s, lane, t.gems, crates));
     if (x !== undefined) crates.push([s, x]);
   }
   return { ...t, crates: crates.sort((a, b) => a[0] - b[0]) };

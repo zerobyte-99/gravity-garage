@@ -36,10 +36,11 @@ export function openPanel(title: string, body: Node[], close: (() => void) | nul
   const holder = $("#panelbody");
   const scroll = panel.dataset.title === title ? holder.scrollTop : 0;
   holder.replaceChildren(...body);
-  holder.scrollTop = scroll;
   const fresh = panel.hidden || panel.dataset.title !== title;
   panel.dataset.title = title;
   panel.hidden = false;
+  // Only now does the browser accept it; a hidden panel keeps where the previous one was.
+  holder.scrollTop = scroll;
   document.body.classList.add("paneled");
   if (fresh) $("#panelclose").focus({ preventScroll: true });
 }

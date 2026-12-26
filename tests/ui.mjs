@@ -33,6 +33,11 @@ try {
     }
     await page.click('#vehicle [data-vehicle="heli"]');
     await check("helikopter");
+    await page.click('#vehicle [data-vehicle="plane"]');
+    await check("plan");
+    await page.click("#wallet");
+    await check("verkstad");
+    await page.click("#panelclose");
     await page.click('#vehicle [data-vehicle="car"]');
     for (const group of [1, 2, 4]) {
       await page.click(`.part:nth-child(${group})`);
@@ -46,6 +51,8 @@ try {
     await check("montera");
     await page.click("#panelclose");
     await page.click("#route");
+    // The difficulty choice is the first thing in the panel, even after another panel was scrolled.
+    assert.equal(await page.locator("#panelbody").evaluate((e) => e.scrollTop), 0, `${tag} banlistan börjar överst`);
     await check("banor");
     await page.click("#panelclose");
     await page.click("#help");

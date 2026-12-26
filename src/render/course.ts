@@ -44,6 +44,16 @@ export const THEMES: Record<string, Theme> = {
     structure: std(0x4a4f86, 0.7, 0.3), glow: plain(0x52e6ff), glow2: plain(0xff6ad5), sky: "/art/rymden.webp",
     hemi: [0xc8d0ff, 0x4a3f90], key: 0xdfe4ff,
   },
+  oken: {
+    fog: 0xc0705a, fogNear: 62, fogFar: 255, road: std(0x3a2a2a, 0.1, 0.9), ramp: std(0x6a4232, 0.15, 0.75),
+    structure: std(0x9a5a3c, 0.05, 0.9), glow: plain(0xffd25a), glow2: plain(0x3fd8c8), sky: "/art/oknen.webp",
+    hemi: [0xffe6c0, 0xa8604a], key: 0xffd8a0,
+  },
+  godis: {
+    fog: 0xc078b8, fogNear: 60, fogFar: 250, road: std(0x35224a, 0.15, 0.8), ramp: std(0x6a3a7a, 0.2, 0.6),
+    structure: std(0xc05a98, 0.1, 0.6), glow: plain(0xff7ac0), glow2: plain(0x6af0e0), sky: "/art/godislandet.webp",
+    hemi: [0xffe4f6, 0x8a5aa8], key: 0xffe0f0,
+  },
 };
 const rock = std(0x231318, 0.1, 0.95);
 const molten = plain(0xff6a14);
@@ -51,6 +61,10 @@ const leaf = std(0x2f8a4a, 0, 0.85);
 const leaf2 = std(0x57b04a, 0, 0.85);
 const trunk = std(0x4a3626, 0, 0.95);
 const moss = std(0x55664a, 0, 0.95);
+const sandstone = std(0x8a4a36, 0, 0.95);
+const cactus = std(0x2f7a54, 0, 0.8);
+const sugar = std(0xfff0f8, 0, 0.55);
+const candy = [0xff5a96, 0x52d8c8, 0xffc84a, 0x9a78ff].map((color) => std(color, 0.05, 0.35));
 
 export interface Course {
   root: T.Group;
@@ -386,6 +400,38 @@ function scenery(t: Track, theme: Theme, chunk: (s: number) => T.Group, air: boo
         cyl(g, steel, x, y + 8, -s, 0.5, 0.5, 7, "y", 8);
         mesh(g, new T.TorusGeometry(3.4, 0.22, 8, 28), theme.glow, x, y + 9, -s).rotation.x = 1.25;
         cyl(g, theme.glow2, x, y + 12.2, -s, 0.3, 0.3, 0.8);
+      }
+    } else if (t.world === "oken") {
+      // Banded mesas rising from the sand, with cacti and a stone arch now and then.
+      cyl(g, sandstone, x, -30, -s, 5, 8, 52, "y", 7);
+      if (j % 2 === 0) {
+        for (let k = 0; k < 3; k++) cyl(g, k % 2 ? theme.structure : sandstone, x, -3 + k * (h / 3.4), -s, 4.6 - k * 0.7, 5 - k * 0.7, h / 3.4, "y", 7);
+      } else {
+        const top = -4 + h * 0.6;
+        cyl(g, cactus, x, top / 2 - 2, -s, 0.75, 0.85, top + 8, "y", 8);
+        for (const i of [-1, 1]) {
+          const at = top - 2 - (i + 1);
+          box(g, cactus, x + i * 1.4, at, -s, 2.2, 0.8, 0.8, 0.3);
+          cyl(g, cactus, x + i * 2.3, at + 1.4, -s, 0.45, 0.45, 3, "y", 8);
+        }
+        cyl(g, theme.glow, x, top + 2.4, -s, 0.35, 0.5, 0.4, "y", 8);
+      }
+      if (!air && j % 9 === 4 && Math.abs(s - t.secret[0]) > 30) mesh(g, new T.TorusGeometry(16, 1.3, 7, 20, Math.PI), sandstone, centerX(t, s), -1, -s);
+    } else if (t.world === "godis") {
+      // Lollipops, candy canes and gumdrops on frosted cake columns.
+      cyl(g, theme.structure, x, -30, -s, 4.4, 5.4, 52, "y", 12);
+      cyl(g, sugar, x, -3.6, -s, 5, 4.6, 1.2, "y", 12);
+      const color = candy[j % 4]!;
+      if (j % 3 === 0) {
+        cyl(g, sugar, x, h / 2 - 2, -s, 0.35, 0.35, h + 4, "y", 8);
+        mesh(g, new T.CylinderGeometry(3.2, 3.2, 0.8, 22), color, x, h + 2.6, -s).rotation.x = Math.PI / 2;
+        mesh(g, new T.TorusGeometry(2, 0.3, 6, 24), sugar, x, h + 2.6, -s + 0.42);
+        mesh(g, new T.TorusGeometry(0.8, 0.3, 6, 16), sugar, x, h + 2.6, -s + 0.42);
+      } else if (j % 3 === 1) {
+        for (let k = 0; k < Math.ceil(h / 2.4) + 2; k++) cyl(g, k % 2 ? sugar : color, x, -3 + k * 2, -s, 0.8, 0.8, 2, "y", 8);
+        mesh(g, new T.TorusGeometry(1.8, 0.8, 8, 12, Math.PI), color, x + 1.8, -4 + (Math.ceil(h / 2.4) + 2) * 2, -s);
+      } else {
+        for (let k = 0; k < 3; k++) mesh(g, new T.SphereGeometry(2.6 - k * 0.6, 14, 10), candy[(j + k) % 4]!, x + Math.cos(k * 2.2 + j) * 2.4, -1.6 + k * 0.5, -s + Math.sin(k * 2.2 + j) * 2.4).scale.set(1, 1.15, 1);
       }
     } else {
       // Fusion towers: stacked drums, glowing rings and arching conduits.
