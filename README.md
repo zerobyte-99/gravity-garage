@@ -30,7 +30,7 @@ Bilen gasar själv. Byt delar med korten längst ner, dra bilen för att titta r
 | Styra | A/D eller piltangenter | ratten till vänster: dra tummen åt sidan |
 | Boost | mellanslag, W eller pil upp | **BOOST** |
 | Bromsa | S eller pil ned | **BROMS** |
-| Ställ bilen på banan (+2 s) | F | knappen med pil ned |
+| Ställ fordonet på banan (tidstillägg: 1, 2 eller 3 s) | F | knappen med pil ned |
 | Byt kameravy | C | kameraknappen till höger |
 | Börja om | R | rundpilen |
 | Paus | Escape | paus |
@@ -39,7 +39,7 @@ Bilen gasar själv. Byt delar med korten längst ner, dra bilen för att titta r
 - **Banval** under Provkör: femton banor i följd, i Molnen, Isen, Natten, Vulkanen, Djungeln, Rymden, Öknen och Godislandet. Överst i banlistan väljer du **Lätt**, **Normal** eller **Svår**. Nästa bana öppnas när du gått i mål på den föregående. Tre stjärnbanor öppnas med kugghjul, uppdrag och guld på de nya banorna. På de nya banorna finns fartplattor och lådor som glider, och i Öknen och Godislandet knuffar sidvinden. Pilar visar åt vilket håll. Efter en målgång kan du också köra **Mix** med nya hinderplaceringar, utan rekord.
 - **Belöningar:** gå i mål, samla kristaller (24 totalt ger reservcellen), klara banans uppdrag för en fälgfärg och hitta det gömda kugghjulet i en sidoväg för en ny dekal.
 - **Att bygga med:** chassin, hjul, motorer, raketer, vingar, tolv färger, dekaler, fälgar, takprydnader och underljus. Låsta val visar hur de öppnas.
-- **Bil eller helikopter:** välj under byggets namn. Helikoptern flyger samma tolv banor genom ringar, förbi ballonger. Den har egna kroppar och rotorer, egna rekord och medaljer. Styr med A/D, höj och sänk med W/S (eller dra ratten uppåt och nedåt), broms med Skift. Flygturer öppnar inte banor, det gör bilen.
+- **Bil, helikopter eller plan:** välj under byggets namn. Helikoptern flyger samma banor genom ringar, förbi ballonger. Den har egna kroppar och rotorer, egna rekord och medaljer. Styr med A/D, höj och sänk med W/S (eller dra ratten uppåt och nedåt), broms med Skift. Flygturer öppnar inte banor, det gör bilen.
 - **Plan:** det tredje fordonet. Det flyger samma banor genom ringar som helikoptern, men snabbare, lutar i svängarna och kan aldrig stanna. Egna kroppar, vingar, rekord och medaljer.
 - **Svårighetsgrad:** Lätt ger styrhjälp, färre hinder, större ringar, snabbare tankning, 1 s straff och snällare medaljtider. Svår ger fler hinder, mindre ringar, långsam tankning och 3 s straff. Varje nivå har egna rekord.
 - **Verkstaden:** tryck på kristallräknaren. Där köper du motor, grepp/styrning och boosttank i tre steg för varje fordon (20, 40 och 60 kristaller) och ser de 17 utmaningarna, som ger fler kristaller.

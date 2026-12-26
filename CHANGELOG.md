@@ -10,10 +10,10 @@
 - Nya fälgfärger, underljus och takprydnader som öppnas av utmaningar.
 
 **Balans**
-- Normal utan uppgraderingar ger exakt samma varvtider som 1.1.0 med bil och helikopter på de tolv äldre banorna (provet L1).
-- Helikopterkroppen UFO, som svänger snabbast, svarar nu lika snabbt i sidled som den kan röra sig, så att den inte skjuter förbi ringarna.
+- Normal utan uppgraderingar ger samma varvtider som 1.1.0 på de tolv äldre banorna med standardbilen och standardhelikoptern (provet L1 kör just dem).
+- Helikopterkropparna UFO och Humla, med högre styrvärde än standard, svarar nu i motsvarande grad snabbare i sidled, så att de inte skjuter förbi ringarna.
 - Lätt: 1 s straff, tankning ×1,8, ringar ×1,35, medaljtider ×1,15, lådor bromsar mindre, varannan låda borta, styrhjälp. Svår: 3 s straff, tankning ×0,6, ringar ×0,88, extra lådor.
-- Uppgradering per steg: bil +0,8 m/s och 3 % kraft, 3 % grepp; flygande +0,7 m/s och 5 % styrning; alla +10 % boosttank. Kostnad 20, 40, 60 kristaller.
+- Uppgradering per steg: bil +0,8 m/s och 3 % kraft, 3 % grepp; flygande +0,7 m/s, 5 % sidfart, 10 % snabbare respons och 4 % stigförmåga; alla +10 % boosttank. Kostnad 20, 40, 60 kristaller.
 - Kristalltotalen minskar aldrig; köp dras från ett separat saldo.
 
 **Övrigt**
